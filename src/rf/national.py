@@ -5,12 +5,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
-
-import re
-import json
-from pathlib import Path
-
-import pandas as pdquests
+import requests
 
 from rf.provenance import REPO_ROOT, record_source, sha256
 

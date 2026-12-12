@@ -55,3 +55,19 @@ def test_official_calendar_overrides_forecast_year(tmp_path):
     new.write_text('{"england-and-wales":{"events":[{"date":"2022-06-02"}]}}')
     days = holidays(older, new)
     assert list(days) == [pd.Timestamp("2020-01-01"), pd.Timestamp("2022-06-02")]
+
+def test_download_writes_exact_body_and_log(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from rf import national
+    from rf.provenance import record_source, sha256
+
+    log = tmp_path / "sources.md"
+    monkeypatch.setattr(national, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(national, "record_source",
+                        lambda *a, **kw: record_source(*a, sources_md=log, **kw))
+    response = SimpleNamespace(url="https://example.org/data", content=b"abc",
+                               raise_for_status=lambda: None)
+    monkeypatch.setattr(national.requests, "get", lambda *a, **kw: response)
+    raw = national.download("test", response.url, "fixture")
+    assert raw.read_bytes() == b"abc"
+    assert response.url in log.read_text() and sha256(raw) in log.read_text()
