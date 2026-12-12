@@ -18,6 +18,20 @@ FX = ("https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.as
       "&UsingCodes=Y&VPD=Y&VFD=N")
 
 
+# US EIA daily New York Harbor series. See docs/SOURCES.md for grade limitations.
+PRODUCTS = {
+    "gasoline": ("EER_EPMRU_PF4_Y35NY_DPGD", "New York Harbor Conventional Gasoline Regular Spot Price FOB"),
+    "ulsd": ("EER_EPD2DXL0_PF4_Y35NY_DPGD", "New York Harbor Ultra-Low Sulfur No 2 Diesel Spot Price"),
+}
+
+
+def download_products():
+    """Collect both core refined benchmarks without substituting retail prices."""
+    return [download(name, f"https://www.eia.gov/dnav/pet/hist/{code}.htm",
+                     "EIA reuse terms, private analysis", "html")
+            for name, (code, _) in PRODUCTS.items()]
+
+
 def pump_links(html):
     """Find the two CSVs afresh. The publisher changes asset URLs on updates."""
     links = re.findall(r'href="(https://assets.publishing.service.gov.uk/media/[^"]+\.csv)"', html)
@@ -81,9 +95,13 @@ def read_pumps(older, newer):
 
 
 def read_brent(html):
+    return read_eia(html, "Europe Brent Spot Price FOB", "Dollars per Barrel")
+
+
+def read_eia(html, title, units):
     """Parse the EIA daily table. Blank cells must retain their weekday position."""
     rows = re.findall(r"<td class='B6'>(.*?)</tr>", html, re.S)
-    if not rows or "Europe Brent Spot Price FOB" not in html or "Dollars per Barrel" not in html:
+    if not rows or title not in html or units not in html:
         raise ValueError("Unexpected EIA series")
     values = {}
     for row in rows:
@@ -95,9 +113,9 @@ def read_brent(html):
         for offset, value in enumerate(cells):
             day = monday + timedelta(days=offset)
             if day in values:
-                raise ValueError("Duplicate Brent date")
+                raise ValueError("Duplicate EIA date")
             values[day] = float(value) if value else float("nan")
-    return pd.Series(values, name="usd_per_barrel").dropna().sort_index()
+    return pd.Series(values, name=units).dropna().sort_index()
 
 
 def read_fx(path):

@@ -1,5 +1,5 @@
 """Convert daily oil costs and undo VAT and road duty in the right order."""
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time
 from math import isfinite
 from zoneinfo import ZoneInfo
 
@@ -96,14 +96,14 @@ def reference_day(label, holidays):
     return day
 
 
-def align_costs(brent, fx, reference_dates):
+def align_costs(quotes, fx, reference_dates, *, product=False):
     """D1 candidates, with no future observations. Return quote ages for audit."""
     dates = pd.DatetimeIndex(reference_dates)
     if dates.empty or dates.hasnans:
         raise ValueError("Reference dates required")
     calendar = pd.date_range(dates.min() - pd.Timedelta(days=6), dates.max())
     daily = pd.DataFrame(index=calendar)
-    for name, series in (("brent", brent), ("fx", fx)):
+    for name, series in (("quote", quotes), ("fx", fx)):
         if not series.index.is_unique or not series.index.is_monotonic_increasing:
             raise ValueError("Dates must be sorted and unique")
         series = series.dropna()
@@ -111,8 +111,13 @@ def align_costs(brent, fx, reference_dates):
         origin = series.index.to_series().reindex(calendar, method="ffill")
         daily[name + "_age"] = (calendar - origin).dt.days
     # D6 caps the carry at the longest observed gap. Fail on new outages.
-    if daily.isna().any().any() or daily.brent_age.max() > 8 or daily.fx_age.max() > 4:
+    if daily.isna().any().any() or daily.quote_age.max() > 8 or daily.fx_age.max() > 4:
         raise ValueError("Insufficient daily cost or exchange-rate coverage")
-    daily["reference_ppl"] = [crude_cost_ppl(c, x) for c, x in zip(daily.brent, daily.fx)]
+    if (daily.fx <= 0).any() or not all(isfinite(x) for x in daily.quote):
+        raise ValueError("Invalid quotation or FX rate")
+    if product:
+        daily["reference_ppl"] = daily.quote / daily.fx / LITRES_PER_US_GALLON * PENCE_PER_POUND
+    else:
+        daily["reference_ppl"] = [crude_cost_ppl(c, x) for c, x in zip(daily.quote, daily.fx)]
     daily["trailing_ppl"] = daily.reference_ppl.rolling(7).mean()
     return daily.loc[dates].reset_index(drop=True)

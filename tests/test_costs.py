@@ -64,3 +64,11 @@ def test_holiday_and_no_lookahead():
     assert row.trailing_ppl == pytest.approx(650 / 7)
     with pytest.raises(ValueError):
         align_costs(oil, fx, [dates[0]])
+
+def test_product_gallons_and_fx():
+    dates = pd.date_range("2024-03-01", periods=7)
+    quote = pd.Series([3.785411784] * 7, index=dates)
+    fx = pd.Series([2.0] * 7, index=dates)
+    costs = align_costs(quote, fx, [dates[-1]], product=True)
+    assert costs.reference_ppl.iloc[0] == pytest.approx(50)
+    assert costs.trailing_ppl.iloc[0] == pytest.approx(50)
