@@ -1,0 +1,57 @@
+from io import StringIO
+
+import pandas as pd
+import pytest
+
+from rf.national import holidays, pump_links, read_brent, read_fx, read_pumps
+
+
+def test_asset_link_discovery():
+    base = "https://assets.publishing.service.gov.uk/media/"
+    old, new = base + "2003_2017.csv", base + "2018.csv"
+    links = f'<a href="{new}"><a href="{old}"><a href="{old}">'
+    assert pump_links(links) == (old, new)
+    with pytest.raises(ValueError):
+        pump_links(links + f'<a href="{base}2018b.csv">')
+
+
+def test_week_coverage_preserves_tuesday():
+    def csv(day):
+        petrol = "ULSP (Ultra low sulphur unleaded petrol)"
+        diesel = "ULSD (Ultra low sulphur diesel)"
+        fields = [f"{fuel} {measure}" for measure in (
+            "Pump price in pence/litre", "Duty rate in pence/litre", "VAT percentage rate"
+        ) for fuel in (petrol, diesel)]
+        return StringIO("Date," + ",".join(fields) + f"\n{day},120,130,50,50,20,20\n")
+
+    result = read_pumps(csv("18/08/2003"), csv("26/08/2003"))
+    assert result.loc["2003-08-25", "date"] == pd.Timestamp("2003-08-26")
+    for bad in ("19/08/2003", "01/09/2003"):
+        with pytest.raises(ValueError):
+            read_pumps(csv("18/08/2003"), csv(bad))
+
+
+def test_brent_blank_preserves_weekday_and_year_rollover():
+    cells = "".join(f"<td class='B3'>{v}</td>" for v in ("20", "", "22", "23", "24"))
+    html = ("Europe Brent Spot Price FOB (Dollars per Barrel)"
+            "<td class='B6'>&nbsp;2024 Dec-30 to Jan- 3</td>" + cells + "</tr>")
+    series = read_brent(html)
+    assert series.loc["2025-01-01"] == 22
+    assert pd.Timestamp("2024-12-31") not in series.index
+    with pytest.raises(ValueError):
+        read_brent(html.replace("<td class='B3'></td>", ""))
+
+
+def test_fx_column_and_direction():
+    assert read_fx(StringIO("DATE,XUDLUSS\n03 Jan 2023,1.25")).iloc[0] == 1.25
+    for value in ("DATE,OTHER\n03 Jan 2023,1", "DATE,XUDLUSS\n03 Jan 2023,0"):
+        with pytest.raises(ValueError):
+            read_fx(StringIO(value))
+
+
+def test_official_calendar_overrides_forecast_year(tmp_path):
+    older = StringIO("uk_bank_holidays\n2020-01-01\n2022-05-30")
+    new = tmp_path / "calendar.json"
+    new.write_text('{"england-and-wales":{"events":[{"date":"2022-06-02"}]}}')
+    days = holidays(older, new)
+    assert list(days) == [pd.Timestamp("2020-01-01"), pd.Timestamp("2022-06-02")]

@@ -19,3 +19,9 @@ I compare the live header with the one I tested, check for missing and duplicate
 ## Questions awaiting evidence
 
 The ECM, the 2022 exclusion, competition and location choice, zonal pricing, implications for the CMA and improvements with better data all need actual results. No confirmatory model has been run.
+
+## What did I check before comparing prices?
+
+I preserved the date printed in each DESNZ row and used a separate Monday key to count weeks. I found 1,227 weeks from 9 June 2003 to 7 December 2026, with no duplicates or gaps. The labels on 26 August 2003, 4 May and 31 August 2004, 18 April 2006 and 10 April 2007 are Tuesdays. The label on 28 August 2013 is a Wednesday. Forcing Monday dates could attach the wrong costs. For Brent, I keep blank daily cells in their weekday positions so a missing Tuesday cannot move Wednesday's price back a day.
+
+The EIA file contains 9,147 daily quotations from 20 May 1987 to 8 December 2026. The exchange-rate download contains 6,072 observations from 2 December 2002 to 10 December 2026. Counts describe the archived inputs, before aligning the samples.

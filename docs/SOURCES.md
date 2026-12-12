@@ -1,23 +1,30 @@
 # Data sources
 
-## Planned sources
+## Source register
 
 | Source | Series | Licence / terms | Status |
 |---|---|---|---|
-| DESNZ, Weekly road fuel prices | Two CSVs: 2003 to 2017, and 2018 onwards | Open Government Licence v3.0 (GOV.UK page footer; confirm no exception in the files) | Not downloaded |
-| Bank of England Database | XUDLUSS: spot exchange rate, US$ into sterling (US$ per £1), daily | Bank of England Database terms and conditions (not OGL) | Not downloaded |
-| US EIA | RBRTE: Europe Brent spot price FOB, US$ per barrel, daily (if chosen over ICE futures) | Check EIA copyright and reuse terms | Not downloaded |
+| DESNZ, Weekly road fuel prices | Two CSVs: 2003 to 2017, and 2018 onwards | OGL v3.0, no separate notice in either CSV | Retrieved |
+| Bank of England Database | XUDLUSS: spot exchange rate, US$ into sterling (US$ per Â£1), daily | Bank of England Database terms, exceptions below | Retrieved |
+| US EIA | RBRTE: Europe Brent spot price FOB, US$ per barrel, daily | EIA reuse policy, see below | Retrieved |
 | Fuel Finder | Station-level prices CSV | OGL v3.0 subject to exclusions, see below | Private snapshots |
 
 ## Fuel Finder (checked 12 December 2026)
 
 [DESNZ access guidance](https://www.gov.uk/guidance/access-the-latest-fuel-prices-and-forecourt-data-via-api-or-email) describes current data twice daily. The [public download](https://www.developer.fuel-finder.service.gov.uk/fuel-finder/access-latest-fuelprices) displays the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) unless stated otherwise. Covered information can be copied, adapted, published and redistributed with attribution. Personal data and third-party rights are excluded. No separate CSV restriction was displayed on the public download path. No assessment of authenticated API terms is implied.
 
-Contains public sector information licensed under the Open Government Licence v3.0. Source � DESNZ Fuel Finder.
+Contains public sector information licensed under the Open Government Licence v3.0. Source — DESNZ Fuel Finder.
 
 The [CSV guide](https://www.developer.fuel-finder.service.gov.uk/fuel-finder/info-recipient/csv-guide) includes telephone numbers. Private storage only. Derived data exclude the phone field. The first raw header below is the source for src/rf/fuel_header.txt. It uses nested location, opening time and amenity names that differ from the guide. Preserve raw fuel price text until units are checked.
 
 The [public API specification](https://www.developer.fuel-finder.service.gov.uk/fuel-finder/apis-ifr) describes incremental updates. Full retrospective availability and retention are [unverified]. The [independent archive](https://github.com/matthewgall/fuelfinder-archive/commits/main/data.csv) has a [file history](https://api.github.com/repos/matthewgall/fuelfinder-archive/commits?path=data.csv&per_page=1) extending to 16 February 2026 as checked today. Its workflow records changed files only. Commit time is not a price timestamp. No backfill was imported. Check continuity, licences, schema and overlap before combining sources.
+
+## National inputs (checked 12 December 2026)
+
+- [DESNZ weekly prices](https://www.gov.uk/government/statistics/weekly-road-fuel-prices) report UK ULSP and ULSD in pence/litre, with separate duty and VAT fields. [E10 guidance](https://www.gov.uk/guidance/e10-petrol-explained) describes the standard grade changes in Great Britain and Northern Ireland at different dates. The precise post-switch survey blend is [unverified]. Retain the official ULSP label. See [2013 collection article](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/170736/energy_trends_march_2013.PDF#page=64) and [price methodology](https://assets.publishing.service.gov.uk/media/5a81738940f0b62302697609/petrol_price_methodology.pdf). A delay on a holiday does not independently establish which day's price was reported.
+- [EIA RBRTE](https://www.eia.gov/dnav/pet/hist/rbrted.htm) reports Europe Brent spot FOB in US dollars/barrel by weekday. [EIA reuse policy](https://www.eia.gov/about/copyrights_reuse.php) distinguishes US government material from protected third-party content. Keep originals private.
+- [Bank of England sterling rates](https://www.bankofengland.co.uk/boeapps/database/Rates.asp?Travel=NIxAZx&into=GBP) identify XUDLUSS, USD per GBP. Checked 10 Dec 2026 against the CSV (1.2932). [Database terms](https://www.bankofengland.co.uk/legal) generally permit OGL reuse but exclude selected exchange-rate series. XUDLUSS redistribution status is [unverified]. No raw republication.
+- [Birmingham City Council calendar](https://cityobservatory.birmingham.gov.uk/api/explore/v2.1/catalog/datasets/uk-bank-holidays) and [GOV.UK England and Wales calendar](https://www.gov.uk/bank-holidays.json), OGL v3.0. Use the latter for all years it covers. The council list alone incorrectly includes 30 May 2022 and omits 2–3 June and 19 September 2022 and 8 May 2023. The combined calendar matches weekday gaps in XUDLUSS throughout the pump sample.
 
 ## Provenance log
 
@@ -27,3 +34,9 @@ One row per raw file, appended by `rf.provenance.record_source()` when a downloa
 |---|---|---|---|---|---|
 | data/raw/fuel_finder_20261212T095927Z.csv | https://www.developer.fuel-finder.service.gov.uk/fuel-finder/access-latest-fuelprices | OGL v3.0 (subject to exclusions) | 2026-12-12T09:59:27Z | 1af9386854466aa55902072fe1f550d5ad3ddd836914f693896aa0fac334e7b2 | Public CSV via download link. Portal showed 11 Dec 2026 16:00 UK. Private storage. |
 | data/raw/fuel_finder_20261212T100303Z.csv | https://www.developer.fuel-finder.service.gov.uk/fuel-finder/access-latest-fuelprices | OGL v3.0 (subject to exclusions) | 2026-12-12T10:03:03Z | 21df42793374fad53097c9b3bcb483227d039b1f0246c64e9ff39561df70611f | Private CSV. Portal update 2026-12-12T10:00:00+00:00 |
+| data/raw/pump_2003_20261212T100726Z.csv | https://assets.publishing.service.gov.uk/media/68a3326b32d2c63f869343a3/weekly_road_fuel_prices_2003_to_2017.csv | DESNZ OGL v3.0 | 2026-12-12T10:07:26Z | 602a06e8a1b557f42fe93e013e88d3c06075fe376dbcd944b40e0493401247f9 | Log recovered from file time after encoding error. Bytes rechecked against source. |
+| data/raw/pump_2018_20261212T100752Z.csv | https://assets.publishing.service.gov.uk/media/6b16ce7ab9dd7b976712405d/CSV__2018_-__.csv | DESNZ OGL v3.0 | 2026-12-12T10:07:52Z | 603428009799aa8461651d47d75f133ecdd1657d78d0ed9ffa417ce4315f6423 |  |
+| data/raw/brent_20261212T100752Z.html | https://www.eia.gov/dnav/pet/hist/rbrted.htm | EIA reuse terms, see above | 2026-12-12T10:07:52Z | ce12b075db48e6d0d0cdc5d2a617cdc4e4055ce9c50294164ea19dcd01c01b17 |  |
+| data/raw/fx_20261212T100828Z.csv | https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Dec/2002&Dateto=now&SeriesCodes=XUDLUSS&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N | Bank of England Database terms, private analysis | 2026-12-12T10:08:28Z | e4ffe2056e0b09fa946e4975a3dc9d7f9d5afbcf94815f1a6160055771639694 |  |
+| data/raw/bank_holidays_20261212T100959Z.csv | https://cityobservatory.birmingham.gov.uk/api/explore/v2.1/catalog/datasets/uk-bank-holidays/exports/csv | Birmingham City Council OGL v3.0 | 2026-12-12T10:09:59Z | 9f8fdce9d7dbfe583d5da7b14f17ae641cfd51500887f12b64cf534dd470a7d2 |  |
+| data/raw/gov_holidays_20261212T100959Z.json | https://www.gov.uk/bank-holidays.json | GOV.UK OGL v3.0 | 2026-12-12T10:09:59Z | d699abfad684b428392302cd9f3fd32f3550ff11ede9e6870954e5ea9046dd2c |  |
