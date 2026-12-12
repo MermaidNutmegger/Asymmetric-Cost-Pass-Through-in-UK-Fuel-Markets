@@ -129,3 +129,7 @@ def recover():
     count, action = preserve(*source, now=datetime.now(timezone.utc))
     print(f"BACKUP ONLY: {count} stations {action}. Official publication unverified.")
     return count
+
+
+if __name__ == "__main__":
+    recover()
