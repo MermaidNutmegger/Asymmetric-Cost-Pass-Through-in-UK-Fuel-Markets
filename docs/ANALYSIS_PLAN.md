@@ -2,6 +2,8 @@
 
 **Draft for review · 12 December 2026** · [Decision history](DECISIONS.md) · [Sources](SOURCES.md) · [Replication](REPLICATION.md)
 
+The [pre-registration validation design](VALIDATION.md) records subsequent challenges to the static first stage, H1 priority, lag and break selection and interval construction. The sections below preserve the earlier baseline for comparison. No specification has qualified for confirmatory use.
+
 ## What was known before registration
 
 I saw the national price chart, tax checks, unit-root and cointegration results, the independent review and its suggested breaks, and the archive coverage before drafting this revision. I also examined the break profiles, alternative timing and CPI results, counts of older quotes and an illustrative power calculation. These are exploratory. The rules below are prospective for the asymmetric models only. I will freeze input hashes, code and the decision log before the first confirmatory estimate. Any subsequent change requires dated justification, disclosure of results already seen and explicit approval.

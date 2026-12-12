@@ -69,3 +69,15 @@ Yes. Paragraph 5.56 of its December 2026 report found no link between weaker loc
 ## Why keep an old price?
 
 Fuel Finder prevents a retailer from submitting an identical price again. A station that waits three weeks before cutting is precisely a case I need to observe. Removing its earlier quote would erase the cut when I calculate the daily change. I can check the sensitivity to different age limits and investigate closure flags separately.
+
+## Why challenge the estimator before using it?
+
+With simulated retail prices I know the true response. I can check whether an estimated slope leaves a misleading pattern in the errors even when increases and decreases are passed through equally. I vary the cost path, adjustment speed and structural changes, then measure false alarms as well as sensitivity. Software tests alone cannot establish statistical reliability.
+
+## Why sum the gaps over eight weeks?
+
+Two retailers could both finish adjusting by week eight but differ in how long consumers wait for a cut. I compare separate 10p rises and falls and sum the signed weekly gaps. A positive total means a larger upward response in aggregate. A zero total could hide early and late differences that cancel. The total is measured in pence-weeks per litre. A real household bill would also depend on purchases and actual shock timing.
+
+## Why are the cost benchmarks different?
+
+The refined benchmark includes refining margins. Brent is crude, so variation in refining margins remains in the price-minus-Brent spread. Neither series reveals the price paid by a British forecourt. In the level diagnostics the ADF probability around 0.051 refers to New York Harbor ULSD. The corresponding UK pre-tax retail diesel figure is around 0.50.

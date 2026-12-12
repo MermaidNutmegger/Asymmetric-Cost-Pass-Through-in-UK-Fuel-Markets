@@ -6,6 +6,13 @@
 - [CMA August report, page 23](https://assets.publishing.service.gov.uk/media/6a870289b0504df9f2c8986c/Enhanced_road_fuel_monitoring_report_August_2026.pdf#page=23) explains why unchanged prices can have older timestamps. [Page 16](https://assets.publishing.service.gov.uk/media/6a870289b0504df9f2c8986c/Enhanced_road_fuel_monitoring_report_August_2026.pdf#page=16) describes the two-week lag assumption.
 - [HMRC VAT Notice 700](https://www.gov.uk/guidance/vat-guide-notice-700), historical standard rate table. The standard rate increased from 17.5% to 20% on 4 January 2011.
 
+## Validation references
+
+- [Schild and Schweikert (2019)](https://doi.org/10.3390/econometrics7010012) study false rejection rates for residual-based threshold tests after a cointegration screen. Their discussion of von Cramon-Taubadel and Meyer (2000), reference 28, describes the additional risk from misspecified structural changes. The latter is a secondary citation. Neither establishes calibration of the proposed eight-week statistic.
+- [Cook and Fosten (2019)](https://ueaeprints.uea.ac.uk/id/eprint/65763/), *Replicating rockets and feathers*, distinguishes reproducibility from robustness to specification and data changes.
+- [Brinkmann and Datta (2026)](https://warwick.ac.uk/fac/soc/economics/research/centres/cage/publications/workingpapers/2026/do_retailers_price_gouge_during_supply_shocks/), CAGE working paper 821, uses detailed search and British retail data around the Ukraine shock. Different cost proxies, dates and experiments preclude direct numerical comparisons with A₈.
+- [Equivalence and noninferiority testing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3019319/) explains the correspondence between two one-sided tests and the 90% interval. [NumPy quantile conventions](https://numpy.org/doc/stable/reference/generated/numpy.quantile) distinguish the Weibull order-statistic rule from default linear interpolation.
+
 ## Source register
 
 | Source | Series | Licence / terms | Status |
