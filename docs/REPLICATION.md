@@ -1,0 +1,11 @@
+# Replication from a clean checkout
+
+Use Python 3.12 and the locked environment in the README. Run commands from the repository root. No station history, browser or account is required for the national work.
+
+1. `python -m rf.replication` reads the frozen two DESNZ releases. The check recomputes dates and prices directly from the dated taxes. It uses printed dates so it remains independent of the holiday calendar.
+2. `python -m rf.replication --all` verifies every national input against [the edition manifest](../src/rf/editions.json) and the [provenance log](SOURCES.md). This includes a bounded private Bank of England request through 10 December 2026. A publisher may replace a historical release. Reuse an exact, logged private copy if available. A hash identifies the right bytes but cannot recover them.
+3. `python -m rf.overview` writes the national comparison and processed weekly data. The original *_pretax values use printed labels. The *_survey values and gaps use reconstructed dates and the earlier information cutoff. The two dates around tax changes need sensitivity analysis.
+4. `python -m rf.groundwork` reproduces the initial printed-label tests. `python -m rf.breaks` writes the revised tests under data/processed/groundwork/prior_close, all candidate profiles, selected minima and break-aware unit-root diagnostics. This can take several minutes. KPSS reports bounds where the table ends.
+5. For the private archive audit only, `python -c "from rf.archive_audit import acquire; acquire()"` creates a **new** bare mirror under ignored data/raw. Do this once, only where local storage is permitted. Never update the frozen mirror. Run `python -m rf.archive_audit` for the revision summary and brand mapping, then `python -m rf.design_power` for a synthetic noise calculation using market shocks. No archive rows enter the official database.
+
+The manifest fixes the analytical editions. A generic download of today's data may differ. New retrievals append local log entries, so review changes before staging. Keep inputs private unless their publication is explicitly authorised.

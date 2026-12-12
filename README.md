@@ -10,6 +10,12 @@
 
 [Analysis plan](docs/ANALYSIS_PLAN.md) · [Decision log](docs/DECISIONS.md) · [Data sources and licences](docs/SOURCES.md)
 
+## What is known and what this study adds
+
+[Greenwood-Nimmo and Shin (2013)](https://eprints.whiterose.ac.uk/id/eprint/76723/1/1_s2.0_S0165176513004278_main.pdf) used a nonlinear distributed-lag model to study UK retail energy prices and taxation. The [CMA’s August 2026 monitoring report](https://www.gov.uk/government/publications/enhanced-road-fuel-monitoring-report-august-2026) describes delayed retail responses to wholesale falls and differences in how retailers purchased diesel. The timing of a wholesale quote need not match when a station bought its stock.
+
+I ask whether the difference between responses to cost rises and falls varies with nearby rivalry. Public observations allow the comparisons to be checked, but do not reveal retailer contracts, inventories or all pricing decisions. Even a strong local pattern could reflect where stations locate or how quickly they sell a delivery.
+
 ## Setup
 
 Requires Python 3.12 or later.
@@ -25,15 +31,17 @@ pytest
 
 ## National comparison
 
-Run `python -m rf.national` to retrieve current editions. Run `python -m rf.overview` to rebuild the chart from the latest verified local inputs. The chart covers 1,227 UK weeks from 9 June 2003 to 7 December 2026. It uses a trailing seven-calendar-day mean of daily sterling Brent costs ending on the published label. See the [source register](docs/SOURCES.md) for release hashes, attribution and terms, and [decision log](docs/DECISIONS.md) for open timing choices.
+Run `python -m rf.replication` for the two nominal pre-tax peaks from DESNZ. This quick check needs no FX data. For the full comparison run `python -m rf.replication --all`, then `python -m rf.overview`. The latter uses the seven calendar days ending before the reconstructed UK survey morning. Frozen source hashes prevent a revised download from silently changing the results. If a publisher has revised a file, an exact rebuild needs the recorded vintage. See [replication notes](docs/REPLICATION.md). See the [source register](docs/SOURCES.md) for release hashes, attribution and terms, and [decision log](docs/DECISIONS.md) for open timing choices.
 
-For the preliminary tests, retrieve refined prices once with `python -c "from rf.national import download_products; download_products()"`, then run `python -m rf.groundwork`. This writes the diagnostics and signed residuals under `data/processed/groundwork/`. KPSS prints a warning outside its tabulated range. Read the bounds recorded in the CSV. Updates can revise historical values, so preserve the logged editions for replication.
+For the initial printed-date checks run `python -m rf.groundwork`. Run `python -m rf.breaks` for the revised timing, structural changes and inflation sensitivities. This writes the diagnostics and signed residuals under `data/processed/groundwork/`. KPSS prints a warning outside its tabulated range. Read the bounds recorded in the CSV. Updates can revise historical values, so preserve the logged editions for replication.
 
 ## Station data
 
 See the [private collection guide](docs/COLLECTION.md) for setup, monitoring and recovery. The [source log](docs/SOURCES.md) records the exact files used.
 
 ## Attribution
+
+Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Sources include DESNZ, HMRC and ONS. Oil price data from the U.S. Energy Information Administration, retrieved 12 December 2026. Exchange rates from the Bank of England Database.
 
 Bacon, R. W. (1991). Rockets and feathers: the asymmetric speed of adjustment of UK retail gasoline prices to cost changes. *Energy Economics*, 13(3), 211–218.
 
