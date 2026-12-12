@@ -16,4 +16,5 @@ jobs:
         with:
           python-version-file: .python-version
       - run: pip install -r requirements.lock
-      - run: pytest
+      - run: pre-commit run --all-files --hook-stage manual
+      - run: pytest -W error
