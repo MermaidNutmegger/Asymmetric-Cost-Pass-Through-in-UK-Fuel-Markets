@@ -14,7 +14,9 @@
 
 [Greenwood-Nimmo and Shin (2013)](https://eprints.whiterose.ac.uk/id/eprint/76723/1/1_s2.0_S0165176513004278_main.pdf) used a nonlinear distributed-lag model to study UK retail energy prices and taxation. The [CMA’s August 2026 monitoring report](https://www.gov.uk/government/publications/enhanced-road-fuel-monitoring-report-august-2026) describes delayed retail responses to wholesale falls and differences in how retailers purchased diesel. The timing of a wholesale quote need not match when a station bought its stock.
 
-I ask whether the difference between responses to cost rises and falls varies with nearby rivalry. Public observations allow the comparisons to be checked, but do not reveal retailer contracts, inventories or all pricing decisions. Even a strong local pattern could reflect where stations locate or how quickly they sell a delivery.
+The [CMA’s December 2026 annual report](https://assets.publishing.service.gov.uk/media/6b1c143425203e1d16fc467a/_Road_fuel_annual_monitoring_report_December_2026__.pdf#page=90) distinguishes higher price levels in less competitive locations from slower responses to cost falls. In paragraph 5.56 it reports no relationship between local competition and feathering during the conflict periods it studied. Paragraph 5.58 discusses diesel supply volatility and inventory management.
+
+I propose an independent check using public benchmarks and station snapshots. For petrol and diesel separately, I compare how much of a 10p cost rise and fall reaches drivers after 7, 14 and 21 days in places with different numbers of nearby rivals. I use all eligible dates, including periods outside the conflict episodes. This can test whether the CMA finding carries over to another sample and measurement method. Retailer contracts, actual inventories and the reasons stations locate where they do remain unobserved.
 
 ## Setup
 
@@ -44,8 +46,6 @@ See the [private collection guide](docs/COLLECTION.md) for setup, monitoring and
 Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Sources include DESNZ, HMRC and ONS. Oil price data from the U.S. Energy Information Administration, retrieved 12 December 2026. Exchange rates from the Bank of England Database.
 
 Bacon, R. W. (1991). Rockets and feathers: the asymmetric speed of adjustment of UK retail gasoline prices to cost changes. *Energy Economics*, 13(3), 211–218.
-
-I used OpenAI’s coding assistant for help with research design, implementation, testing, preliminary diagnostics and documentation.
 
 ## Licence
 

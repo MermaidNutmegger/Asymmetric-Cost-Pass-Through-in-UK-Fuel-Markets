@@ -1,5 +1,11 @@
 # Data sources
 
+## Evidence for the revised design
+
+- [CMA annual monitoring report, 11 December 2026](https://assets.publishing.service.gov.uk/media/6b1c143425203e1d16fc467a/_Road_fuel_annual_monitoring_report_December_2026__.pdf#page=90), chapter 3 and paragraphs 5.56–5.58. Local price levels and the timing of reductions are distinct findings. The CMA found no local competition gradient in feathering during conflict periods and discussed supply volatility and inventories.
+- [CMA August report, page 23](https://assets.publishing.service.gov.uk/media/6a870289b0504df9f2c8986c/Enhanced_road_fuel_monitoring_report_August_2026.pdf#page=23) explains why unchanged prices can have older timestamps. [Page 16](https://assets.publishing.service.gov.uk/media/6a870289b0504df9f2c8986c/Enhanced_road_fuel_monitoring_report_August_2026.pdf#page=16) describes the two-week lag assumption.
+- [HMRC VAT Notice 700](https://www.gov.uk/guidance/vat-guide-notice-700), historical standard rate table. The standard rate increased from 17.5% to 20% on 4 January 2011.
+
 ## Source register
 
 | Source | Series | Licence / terms | Status |

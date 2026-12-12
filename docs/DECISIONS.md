@@ -9,11 +9,11 @@ Status: draft for review. [Detailed protocol](ANALYSIS_PLAN.md) forms part of th
 Exploratory diagnostics precede registration. Freeze the reviewed design and tag it before confirmatory estimation.
 
 ```
-git tag prereg-v1
+git tag -a prereg-v1 -m "Freeze the reviewed research protocol and source manifest"
 git push origin prereg-v1
 ```
 
-Any change after the tag is recorded under Amendments, with the date and the reason.
+After verifying the tag on GitHub, create a release for that exact tag with the protocol, limitations and input manifest. Exclude private data. Any change after the tag is recorded under Amendments, with the date and the reason.
 
 ### Phase 2: national asymmetric error correction model
 
@@ -21,8 +21,8 @@ Any change after the tag is recorded under Amendments, with the date and the rea
 |---|---|---|
 | Sample: dates, fuels | 26 Jun 2006–7 Dec 2026, ULSP and ULSD | Common full weeks for both refined benchmarks |
 | Primary cost measure | EIA New York Harbor gasoline and ULSD, plus Brent | Closer to the supply chain but a geographic proxy |
-| Alignment of daily costs to weekly prices (see D1) | D1 revised in D9, seven calendar days ending before the inferred survey | Smooth one-day noise and avoid assigning future quotes |
-| Long-run relation | Gregory–Hansen C with a single intercept shift, C/S and stable comparators | D10, D11 and the protocol specify eligibility and uncertainty |
+| Alignment of daily costs to weekly prices (see D1) | D1 revised in D9 and D15, seven calendar days ending before the inferred survey | Smooth one-day noise and avoid assigning future quotes |
+| Long-run relation | Gregory–Hansen C with a single intercept shift, C/S and stable comparators | D10, D11, D16 and the protocol specify eligibility and uncertainty |
 | ECT sign convention: which residual sign means price above equilibrium | Price minus fitted, positive above equilibrium, lag both signed parts once | Preserve direction and expect both adjustment speeds negative |
 | Lag selection: criterion and maximum lag | BIC on common rows, q=0–8 including impact and r=1–8 | Parsimonious dynamics through the final chart horizon |
 | Standard errors: Newey–West bandwidth rule | Bartlett HAC, eight lags | Cover dependence over the headline horizon |
@@ -46,8 +46,8 @@ Wald hypotheses:
 | Primary competition measure and radius | Verified distinct groups and brands within three great-circle miles | Middle of the proposed radius range |
 | Standard errors: cluster level, or Conley distance cutoff | Two-way clusters by local authority and day | Allow shared local and common daily shocks |
 | Multiple-testing correction: method and family of tests | Holm 5% across fuels, measures and mechanism contrasts | Limit false positives across related tests |
-| Minimum detectable effect and power calculation | Simulate 80% power for a 1p gap per 10p shock, minimum 20 days per sign | Variation is shared across stations |
-| Price cleaning rules | 14-day limit, daily median bounds and one-day reversals, report raw sensitivity | Separate reporting errors from real extremes |
+| Minimum detectable effect and power calculation | Simulate 80% power for a 1p gap after 14 days per 10p shock, minimum 20 days per sign | Variation is shared across stations |
+| Price cleaning rules | No age limit, closure checks, daily median bounds and one-day reversals, report raw sensitivity | Separate reporting errors from real extremes |
 | Endogeneity controls | Station and day effects, local comparisons, rurality, motorway, English deprivation | Reduce observed sorting bias without claiming identification |
 
 ### Amendments
@@ -69,7 +69,11 @@ Wald hypotheses:
 | D8 | 2026-12-12 | I keep a private backup from matthewgall/fuelfinder-archive when official access fails. | Match Git blob, require recent commit and submission activity under D3, check station counts and store separately. | Official-only collection loses coverage during outages. Never infer publication from a commit. | Backup approved, see D12 for audit |
 | D9 | 2026-12-12 | Revise D1 and D7 after review. End the seven-day cost mean before the inferred survey morning, tax on that morning and retain both printed-date alternatives. | DESNZ workbook Methodology A5 describes the next working morning. Including that day's US quote risks looking ahead. Historical consistency remains uncertain. | Preserve original descriptive series. Compare the last quote and five equally weighted common trading dates. | Proposed |
 | D10 | 2026-12-12 | After seeing the residual sign imbalance and the review, propose C for every pair, C/S and stable comparators, and both signs in each regime per protocol. | A single intercept can confound date with equilibrium position. Deflate both series as a sensitivity. | Separate regime slopes, stable relation and split samples. Never choose by significance. | Proposed after exploratory scans |
-| D11 | 2026-12-12 | Record conflicting tests. Printed gasoline level ADF p≈0.029 and KPSS p≤0.01 reject opposite nulls. The review reports petrol–Brent Phillips–Ouliaris p≈0.031, independently unverified, against printed Engle–Granger p≈0.100. D9 gives Engle–Granger p≈0.012. | A change of timing changes the conclusion. D9 was motivated by the survey. Gasoline remains mixed. | Apply integration checks before the break test. Retain unavailable slots for Holm only. | Exploratory, see rf.groundwork and rf.breaks |
+| D11 | 2026-12-12 | Record conflicting tests. Printed gasoline level ADF p≈0.029 and KPSS p≤0.01 reject opposite nulls. I reproduced petrol–Brent Phillips–Ouliaris Zt p≈0.031 with arch 9.0.0 against printed Engle–Granger p≈0.100. D9 gives Engle–Granger p≈0.012. Both D9 and D15 give Phillips–Ouliaris p≈0.037. | A change of timing changes the conclusion. D9 was motivated by the survey. Gasoline remains mixed. | Apply integration checks before the break test. Retain unavailable slots for Holm only. | Exploratory, see rf.groundwork and rf.breaks |
 | D12 | 2026-12-12 | Audit a frozen historical copy privately. Propose a separate historical sample and future official replication under [station rules](STATION_PLAN.md). | Capture the rise while distinguishing archive dates from publication. Test age limits and verify operator links. | Keep historical files for audit only and wait for prospective coverage. | Audit approved, sample undecided |
 | D13 | 2026-12-12 | Suspend scheduled portal requests after HTTP 403. Use only private archive checks at both existing times until the email route is ready. | Preserve partial coverage without relying on blocked access. | Official API requires separate setup. Check 14 clean official days after switching. | Approved and active |
 | D14 | 2026-12-12 | Narrow D2 for the two DESNZ OGL CSVs under fixtures/desnz. Keep FX, EIA and station files private. | The nominal peaks can be checked offline. EIA page scripts vary, so verify parsed values separately if raw hashes differ. | Hash-only recovery depends on historical availability. | Approved for these CSVs only |
+| D15 | 2026-12-12 | Refine D9 after inspecting the 2009 and 2011 tax boundaries. Use the printed date for both taxes and the cutoff if rolling forward changes a tax rate. | The published rates support the label in both cases. Applying later rates risks spurious dips. | Roll all holidays or drop both weeks. Survey history still uncertain. | Proposed |
+| D16 | 2026-12-12 | Maintain I(1) conditionally for both fuels and compare the old strict screen. Retain the difference and break requirements. | After seeing level ADF p-values near 0.028, 0.051 and 0.054 I reconsidered letting one cutoff determine eligibility. The data do not establish the assumption. | The old screen withholds refined petrol. Preserve both primary slots and report test disagreements. | Proposed after diagnostics |
+| D17 | 2026-12-12 | Withdraw the 14-day exclusion after reviewing CMA evidence and cut losses. Keep stationary quotes, report age sensitivities and exclude flagged closures. | Fuel Finder does not accept repeat submissions at the same price. Age selection can remove the cuts being studied. | Also show results excluding sites with no observed changes. | Proposed |
+| D18 | 2026-12-12 | Use 14 days for the main station contrast, with 7 and 21 days for comparison. | The CMA used a two-week purchasing proxy. Its December report already examined competition and feathering during conflict periods. | Compare an independent longer calendar and explicitly report sensitivity to the horizon. | Proposed |

@@ -61,3 +61,11 @@ I can document prices and check the timing of benchmarks. I cannot yet conclude 
 ## What would better data change?
 
 With verified publication histories I could distinguish a report that went stale from a price that genuinely stayed fixed. With volumes and delivery dates I could test inventory explanations directly. Archived snapshots cannot show every price between captures.
+
+## Has the CMA already tested this question?
+
+Yes. Paragraph 5.56 of its December 2026 report found no link between weaker local competition and feathering during the conflict periods studied. I want to test how well that finding carries over to a broader calendar, with separate fuels and several response horizons. Higher prices in an area can coexist with similar adjustment speeds.
+
+## Why keep an old price?
+
+Fuel Finder prevents a retailer from submitting an identical price again. A station that waits three weeks before cutting is precisely a case I need to observe. Removing its earlier quote would erase the cut when I calculate the daily change. I can check the sensitivity to different age limits and investigate closure flags separately.
