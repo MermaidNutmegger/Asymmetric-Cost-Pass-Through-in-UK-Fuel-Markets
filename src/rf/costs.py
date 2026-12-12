@@ -121,3 +121,19 @@ def align_costs(quotes, fx, reference_dates, *, product=False):
         daily["reference_ppl"] = [crude_cost_ppl(c, x) for c, x in zip(daily.quote, daily.fx)]
     daily["trailing_ppl"] = daily.reference_ppl.rolling(7).mean()
     return daily.loc[dates].reset_index(drop=True)
+
+
+def prior_week(quotes, fx, survey_days, *, product=False):
+    """Average seven days ending before survey, plus a matched trading-day check."""
+    cutoff = pd.DatetimeIndex(survey_days) - pd.Timedelta(days=1)
+    costs = align_costs(quotes, fx, cutoff, product=product)
+    common = pd.concat([quotes.rename("quote"), fx.rename("fx")], axis=1).dropna().sort_index()
+    if (common.fx <= 0).any():
+        raise ValueError("Invalid common-day exchange rate")
+    litres = LITRES_PER_US_GALLON if product else LITRES_PER_BARREL
+    daily = common.quote / common.fx * PENCE_PER_POUND / litres
+    five = daily.rolling(5).mean().reindex(cutoff, method="ffill")
+    if five.isna().any():
+        raise ValueError("Insufficient common trading days")
+    costs["five_trading_ppl"] = five.to_numpy()
+    return costs

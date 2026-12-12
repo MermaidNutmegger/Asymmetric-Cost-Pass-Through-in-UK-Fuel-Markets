@@ -72,3 +72,16 @@ def test_product_gallons_and_fx():
     costs = align_costs(quote, fx, [dates[-1]], product=True)
     assert costs.reference_ppl.iloc[0] == pytest.approx(50)
     assert costs.trailing_ppl.iloc[0] == pytest.approx(50)
+
+
+def test_no_same_day_quote_and_equal_trading_weights():
+    from rf.costs import prior_week
+
+    days = pd.bdate_range("2026-06-01", periods=6)
+    oil = pd.Series([158.987] * 4 + [317.974, 999], index=days)
+    fx = pd.Series(1.0, index=days)
+    result = prior_week(oil, fx, [days[-1]])
+    assert result.trailing_ppl.iloc[0] == pytest.approx(1000 / 7)
+    assert result.five_trading_ppl.iloc[0] == pytest.approx(120)
+    oil.iloc[-1], fx.iloc[-1] = 1, 5
+    pd.testing.assert_frame_equal(result, prior_week(oil, fx, [days[-1]]))
