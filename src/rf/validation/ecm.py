@@ -74,7 +74,7 @@ def long_run(price, cost, *, model: str = "C", cut="estimate", trim: float = 0.1
         if cut != "estimate":
             raise ValueError("cut must be 'estimate', an integer or None")
         idx = pd.RangeIndex(len(y))
-        cut = breaks_ls.estimate(pd.Series(y, idx), pd.Series(x, idx), model, trim)["cut"]
+        cut = breaks_ls.select_cut(pd.Series(y, idx), pd.Series(x, idx), model, trim)
     beta, resid, _ = breaks_ls.fit(y, x, [int(cut)], model)
     lam = beta[3] if model == "C/S" else 0.0
     return LongRun(beta[0], beta[1], beta[2], lam, int(cut)), resid
@@ -172,6 +172,44 @@ def design(price, cost, u, q: int, r: int, d=None, start: int | None = None, tau
 
 
 def select_lags(price, cost, u, d, q_max: int, r_max: int) -> tuple[int, int]:
+    """QR preserves every submodel's residual norm on the shared BIC rows.
+
+    Remove the orthogonal factor once. For each cost order, put all fixed
+    regressors before the nested price lags. The remaining squared components
+    of the rotated response give SSR for each price order. Revert to OLS for
+    rank problems, near-perfect fits or effectively tied BICs.
+    """
+    def original():
+        return select_lags_reference(price, cost, u, d, q_max, r_max)
+
+    y, x, _ = design(price, cost, u, q_max, r_max, d)
+    n, cols = x.shape
+    if n <= cols or r_max < 1:
+        return original()
+    reduced = np.linalg.qr(np.column_stack((x, y)), mode="r")
+    if np.linalg.cond(reduced) > 1e7:
+        return original()
+    width = q_max + 1
+    offset = cols - r_max - 2 - 2 * width
+    ranked = []
+    for q in range(width):
+        order = [*range(offset + q + 1), *range(offset + width, offset + width + q + 1),
+                 cols - 2, cols - 1, *range(cols - 2 - r_max, cols - 2), cols]
+        rotated = np.linalg.qr(reduced[:, order], mode="r")
+        ssr = np.cumsum(rotated[::-1, -1] ** 2)
+        for r in range(1, r_max + 1):
+            rss = ssr[r_max - r]
+            if rss <= 1e-12 * ssr[-1]:
+                return original()
+            k = len(order) - 1 - r_max + r
+            ranked.append((n * np.log(rss/n) + k * np.log(n), q + r, q, r))
+    ranked.sort()
+    if len(ranked) > 1 and ranked[1][0] - ranked[0][0] < 1e-6:
+        return original()
+    return ranked[0][2:]
+
+
+def select_lags_reference(price, cost, u, d, q_max: int, r_max: int) -> tuple[int, int]:
     """BIC over q = 0..q_max and r = 1..r_max on common rows; ties to fewer total lags, then q."""
     start = 1 + max(q_max, r_max)
     best = None
@@ -272,8 +310,8 @@ def choose_breaks(p, c, n, seed):
         if result["share_null_at_least_observed"] > n["second_share"]:
             return result["first_cut"]
     elif rule == "two":
-        first = breaks_ls.estimate(*series, model, trim)["cut"]
-        result = breaks_ls.second_break(*series, first, model, trim)
+        first = breaks_ls.select_cut(*series, model, trim)
+        result = breaks_ls.second_break(*series, first, model, trim, fast=True)
     else:
         raise ValueError("Unknown break rule")
     return tuple(sorted((result["first_cut"], result["second_cut"])))
