@@ -1,0 +1,10 @@
+{
+  "name": "rockets-feathers-collector",
+  "private": true,
+  "engines": {
+    "node": "24.22.3"
+  },
+  "dependencies": {
+    "playwright": "1.62.1"
+  }
+}

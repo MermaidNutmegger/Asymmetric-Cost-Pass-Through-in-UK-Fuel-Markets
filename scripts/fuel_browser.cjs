@@ -1,5 +1,5 @@
 // Browser runner for the public CSV link. No account or API credentials.
-// Use Playwright 1.62.1 from the local browser tooling (see docs/COLLECTION.md).
+// Install the locked Playwright dependency as described in docs/COLLECTION.md.
 const { chromium } = require("playwright");
 const { readFile } = require("node:fs/promises");
 

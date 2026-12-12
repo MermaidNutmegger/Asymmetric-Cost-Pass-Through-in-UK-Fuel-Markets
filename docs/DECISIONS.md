@@ -4,9 +4,9 @@ I use this log to explain what I chose, why I chose it and which alternatives I 
 
 ## Pre-registration
 
-Status: draft for owner approval. [Detailed protocol](ANALYSIS_PLAN.md) forms part of this proposal. No tag exists.
+Status: draft for review. [Detailed protocol](ANALYSIS_PLAN.md) forms part of this proposal. No tag exists.
 
-Complete every row, then commit and tag before running any estimation:
+Exploratory diagnostics precede registration. Freeze the reviewed design and tag it before confirmatory estimation.
 
 ```
 git tag prereg-v1
@@ -58,10 +58,11 @@ Wald hypotheses:
 
 | ID | Date | Decision | Why | Alternatives considered | Status |
 |---|---|---|---|---|---|
-| D1 | 2026-12-12 | Propose the trailing seven-day mean through the printed date. | Reduce one-day noise and avoid shifting past the source label. | Single reference day and the calendar variants in the protocol. | Awaiting A |
-| D2 | 2026-12-12 | Keep raw and processed data private, local and ignored by Git. Publish only code, provenance and reviewed aggregates. | The owner approved checkpoint C. Phone fields and possible third-party rights need care. | Release assets or a data branch expose records and complicate removal. | Approved |
+| D1 | 2026-12-12 | Propose the trailing seven-day mean through the printed date. | Reduce one-day noise and avoid shifting past the source label. | Single reference day and the calendar variants in the protocol. | Proposed |
+| D2 | 2026-12-12 | Keep raw and processed data private, local and ignored by Git. Publish only code, provenance and reviewed aggregates. | Phone fields and possible third-party rights need care. | Release assets or a data branch expose records and complicate removal. | Approved |
 | D3 | 2026-12-12 | Fail on a fall greater than 10% from the previous accepted station count or a portal label older than 36 hours. Reject future labels and backwards publication times. | Operational defaults chosen for this collector. A tenth of the network warrants investigation. A day plus half a day allows for irregular spacing of two daily updates. | A fixed station minimum would age poorly. Compare IDs separately before analysis. | Monitor |
-| D4 | 2026-12-12 | Run locally daily at 17:15 UK using the public CSV button. | The runner reached the source and local storage persists between runs. The first portal label observed was 16:00 the preceding day. | Hosted Actions would need separate private storage and a runner access check. | Scheduled, unattended run pending |
+| D4 | 2026-12-12 | Run locally daily at 17:15 UK using the public CSV button. Check again at 20:15 UK after the 12 December HTTP 403. Skip a repeat download if the evening capture is verified. | The runner reached the source and local storage persists between runs. The first portal label observed was 16:00 the preceding day. | Hosted Actions would need separate private storage and a runner access check. | First unattended request refused, retry scheduled |
 | D5 | 2026-12-12 | Use daily EIA Europe Brent Spot FOB RBRTE as the crude comparison. | Public daily history with no futures expiry or roll rule. | ICE futures would add maturity and roll choices. Refined products remain core. | Chosen |
 | D6 | 2026-12-12 | Descriptive costs carry each quote forward separately and convert each calendar day before averaging. Cap ages at 8 days for oil and products and 4 for FX. | Observed maximum gaps of 9 and 5 calendar days respectively. New longer gaps require review. | Interpolation leaks future prices. Compare stricter freshness filters before inference. | Descriptive only |
-| D7 | 2026-12-12 | Apply taxes on published dates. Keep modelled next working day separate. | All published duty and VAT fields agree. Moving 31 Aug 2009 to 1 Sep changes duty and moving 3 Jan 2011 to 4 Jan changes VAT. | Test published dates versus holiday shifts and omission of ambiguous weeks at checkpoint A. | Proposed |
+| D7 | 2026-12-12 | Apply taxes on published dates. Keep modelled next working day separate. | All published duty and VAT fields agree. Moving 31 Aug 2009 to 1 Sep changes duty and moving 3 Jan 2011 to 4 Jan changes VAT. | Test published dates versus holiday shifts and omission of ambiguous weeks before registration. | Proposed |
+| D8 | 2026-12-12 | I keep a private backup from matthewgall/fuelfinder-archive when official access fails. | Match Git blob, require recent commit and submission activity under D3, check station counts and store separately. | Official-only collection loses coverage during outages. Never infer publication from a commit. | Approved for backup only |

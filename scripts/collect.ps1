@@ -1,9 +1,11 @@
 # Local Windows runner. Keep browser temporary files out of Git.
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
-$runtime = Get-Content "$HOME/.cache/codex-runtimes/codex-primary-runtime/selected-framework"
-$env:NODE_PATH = "$runtime/dependencies/node/node_modules"
-$env:PATH = "$runtime/dependencies/node/bin;$env:PATH"
+# Prefer a project-local Windows distribution when present, otherwise use PATH.
+$portable = Join-Path $PWD '.venv-cache/node-v24.22.3-win-x64'
+if (Test-Path "$portable/node.exe") { $env:PATH = "$portable;$env:PATH" }
+if ((& node --version) -ne 'v24.22.3') { throw 'Install Node 24.22.3. See docs/COLLECTION.md.' }
+if (!(Test-Path 'node_modules/playwright/package.json')) { throw 'Run npm ci --ignore-scripts first.' }
 $env:PYTHONPATH = "$PWD/src"
 $env:TEMP = (New-Item -Force -ItemType Directory .venv-cache).FullName
 $env:TMP = $env:TEMP

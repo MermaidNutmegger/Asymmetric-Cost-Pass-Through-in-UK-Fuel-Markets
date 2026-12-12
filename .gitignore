@@ -27,3 +27,4 @@ secrets/
 .vscode/
 .idea/
 .venv-cache/
+node_modules/

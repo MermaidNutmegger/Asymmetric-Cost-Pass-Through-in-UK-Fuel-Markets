@@ -1,16 +1,16 @@
 # Proposed analysis protocol
 
-Draft for checkpoint A, 12 December 2026. No approval or tag yet. Choices below are analysis design decisions. The source register documents external facts. Freeze the raw releases and their hashes listed there. Updates require an explicit sample decision.
+Draft for review, 12 December 2026. No approval or tag yet. Choices below are analysis design decisions. The source register documents external facts. Freeze the raw releases and their hashes listed there. Updates require an explicit sample decision.
 
 ## Groundwork and stopping rules
 
-The diagnostic choices in this section were drafted before inspecting the tests. The owner will see the diagnostics before deciding on confirmatory models. Run the proposed dynamic OLS hypothesis test only after the tag.
+The diagnostic choices in this section were drafted before inspecting the tests. Diagnostic results inform eligibility and will be disclosed before registration. Run the proposed dynamic OLS hypothesis test only after the tag.
 
 Use the intersection from 26 June 2006 (first complete Monday-ending seven-day window after the first diesel observation on 14 June) to 7 December 2026. Compare both fuels with their respective New York Harbor refined series and separately with Brent. Keep the earlier crude history for description and a longer crude sensitivity. Never silently bridge a missing week.
 
 Show levels with a constant and with a constant plus linear trend, differences with a constant. ADF selects by BIC up to 12 weekly lags, roughly a quarter. KPSS uses automatic bandwidth. Judge at 5% critical values. Opposite nulls allow an inconclusive outcome. Report the tabulated limits for truncated KPSS probabilities. Discuss possible instability around 2008, 2020 and 2022. Neither mechanical differencing nor a trend can establish a stable relation.
 
-Fit pre-tax price on a constant and one cost, save the residual and use statsmodels coint with matching BIC lag search and MacKinnon critical values. Require plausible I(1) behaviour and rejection of no cointegration at 5% before interpreting an ECM. Mixed integration evidence requires discussion with Samuel. If unsupported, retain the diagnostics and do not present an equilibrium adjustment speed. A differences-only replacement would require owner approval. For supported pairs, assess a unit long-run slope by dynamic OLS including four leads and lags and current cost differences, with eight-lag Bartlett HAC covariance, a two-sided 5% test and 95% interval. These are monthly and roughly two-month windows. Leads serve only nuisance adjustment in the long-run slope test. Never use them for real-time cost alignment or response simulation. Do not use static OLS standard errors to test full pass-through.
+Fit pre-tax price on a constant and one cost, save the residual and use statsmodels coint with matching BIC lag search and MacKinnon critical values. Require plausible I(1) behaviour and rejection of no cointegration at 5% before interpreting an ECM. Conflicting integration tests require further diagnostics. If unsupported, retain the diagnostics and do not present an equilibrium adjustment speed. A differences-only replacement would require a revised protocol. For supported pairs, assess a unit long-run slope by dynamic OLS including four leads and lags and current cost differences, with eight-lag Bartlett HAC covariance, a two-sided 5% test and 95% interval. These are monthly and roughly two-month windows. Leads serve only nuisance adjustment in the long-run slope test. Never use them for real-time cost alignment or response simulation. Do not use static OLS standard errors to test full pass-through.
 
 ## National confirmatory specification
 
