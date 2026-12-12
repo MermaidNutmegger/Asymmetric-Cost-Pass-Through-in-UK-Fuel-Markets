@@ -165,3 +165,13 @@ def test_wrong_git_blob_rejected(monkeypatch):
     monkeypatch.setattr(fallback, "fetch", lambda url: next(replies))
     with pytest.raises(ValueError, match="Git revision"):
         fallback.latest_file()
+
+
+def test_publication_clock_handles_british_summer_time():
+    from rf.collector import publication_utc
+
+    assert publication_utc("12 July 2026 at 04:00 PM").isoformat() == "2026-07-12T15:00:00+00:00"
+    assert publication_utc("12 December 2026 at 04:00 PM").hour == 16
+    for label in ("29 March 2026 at 01:30 AM", "25 October 2026 at 01:30 AM"):
+        with pytest.raises(ValueError, match="portal time"):
+            publication_utc(label)

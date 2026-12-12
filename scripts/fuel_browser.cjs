@@ -9,7 +9,7 @@ let status;
 async function download() {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
-    const page = await browser.newPage({ timezoneId: "UTC" });
+    const page = await browser.newPage({ timezoneId: "Europe/London", locale: "en-GB" });
     stage = "navigation";
     page.on("response", response => {
       if (response.request().isNavigationRequest() && response.status() >= 400) {

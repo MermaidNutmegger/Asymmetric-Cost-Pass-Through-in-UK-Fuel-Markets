@@ -7,6 +7,7 @@ import logging
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import duckdb
 import pandas as pd
@@ -115,6 +116,16 @@ class PortalUnavailable(RuntimeError):
     """The public download failed before a CSV could be validated."""
 
 
+def publication_utc(label):
+    """Treat the portal display as a UK wall clock. Reject ambiguous DST boundaries."""
+    zone = ZoneInfo("Europe/London")
+    local = datetime.strptime(label, "%d %B %Y at %I:%M %p")
+    first = local.replace(tzinfo=zone, fold=0)
+    if first.utcoffset() != local.replace(tzinfo=zone, fold=1).utcoffset():
+        raise ValueError("Ambiguous or nonexistent portal time")
+    return first.astimezone(timezone.utc)
+
+
 def public_csv():
     """Forward only known error codes. Never log signed download links."""
     try:
@@ -131,7 +142,7 @@ def public_csv():
         raise PortalUnavailable(f"Fuel Finder portal unavailable ({reason})")
     label, content = response.stdout.split(b"\n", 1)
     retrieved = datetime.now(timezone.utc)
-    published = datetime.strptime(label.decode(), "%d %B %Y at %I:%M %p").replace(tzinfo=timezone.utc)
+    published = publication_utc(label.decode())
     return content, retrieved, published
 
 
