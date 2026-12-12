@@ -1,0 +1,19 @@
+{
+  "stage": "demo",
+  "hypothesis": "area",
+  "samples": 4,
+  "draws": 3,
+  "cells": [
+    {
+      "number": 100,
+      "fuel": "petrol",
+      "benchmark": "gasoline",
+      "case": "symmetric",
+      "structure": {"form": "step", "dates": [140], "sizes": [6.0]},
+      "noise_sd": 0.59,
+      "scale": 0.3,
+      "theta": -0.15,
+      "rho": 0.0
+    }
+  ]
+}
