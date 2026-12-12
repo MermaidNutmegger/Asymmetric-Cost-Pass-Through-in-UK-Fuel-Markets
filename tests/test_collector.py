@@ -68,3 +68,100 @@ def test_monitor_and_replay(tmp_path):
 def test_update_clock(tmp_path, hours):
     with pytest.raises(ValueError, match="Stale or future"):
         index_snapshot(save(tmp_path, 1), START - timedelta(hours=hours), tmp_path)
+
+
+def test_public_download_redacts_unknown_browser_errors(monkeypatch):
+    from subprocess import CompletedProcess
+    from rf import collector
+
+    for detail, expected in [(b"HTTP 403\n", "HTTP 403"), (b"https://example.org/private", "runner failed")]:
+        result = CompletedProcess([], 1, b"", detail)
+        monkeypatch.setattr(collector.subprocess, "run", lambda *a, **kw: result)
+        with pytest.raises(collector.PortalUnavailable, match=expected) as exc:
+            collector.public_csv()
+        assert "private" not in str(exc.value)
+
+
+def test_same_release_or_same_content_cannot_advance_clock(tmp_path):
+    from rf.collector import PortalUnavailable, check_release
+
+    index_snapshot(save(tmp_path, 2), START, tmp_path)
+    with pytest.raises(PortalUnavailable):
+        check_release(example(3), START, tmp_path)
+    with pytest.raises(PortalUnavailable):
+        check_release(example(2), START + timedelta(hours=6), tmp_path)
+    check_release(example(3), START + timedelta(hours=6), tmp_path)
+
+
+def test_fallback_is_private_fresh_and_idempotent(tmp_path):
+    from rf.fallback import preserve, read_backup
+
+    index_snapshot(save(tmp_path, 10), START, tmp_path)
+    now = START + timedelta(hours=7)
+
+    def store(n, revision="a", when=now):
+        return preserve(dated_example(n), revision * 40, now, "https://example.org/data.csv", when, tmp_path)
+
+    with pytest.raises(ValueError, match="count dropped"):
+        store(8)
+    assert store(11) == (11, "preserved")
+    assert store(11) == (11, "already preserved")
+    with pytest.raises(ValueError, match="yesterday"):
+        store(11, when=now + timedelta(days=1))
+    with pytest.raises(ValueError, match="did not advance"):
+        store(11, "b")
+    with pytest.raises(ValueError, match="Stale"):
+        store(11, when=now + timedelta(days=2))
+    folder = tmp_path / "data/processed"
+    file = next((folder / "fallback").glob("*.parquet"))
+    assert "published_utc" not in read_backup(file, tmp_path)
+    with duckdb.connect(str(folder / "stations.duckdb"), read_only=True) as db:
+        assert db.execute("SELECT count(*) FROM snapshots").fetchone() == (10,)
+    raw = next((tmp_path / "data/raw/fallback").glob("*.csv"))
+    raw.write_bytes(b"corrupted")
+    with pytest.raises(ValueError, match="changed"):
+        read_backup(file, tmp_path)
+
+
+def dated_example(n):
+    rows = list(csv.DictReader(io.StringIO(example(n).decode())))
+    output = io.StringIO()
+    writer = csv.DictWriter(output, HEADER)
+    writer.writeheader()
+    for row in rows:
+        row["forecourts.price_submission_timestamp.E10"] = "Sat Dec 12 2026 15:59:00 GMT+0000 (UTC)"
+        writer.writerow(row)
+    return output.getvalue().encode()
+
+
+def test_only_access_failures_trigger_backup(monkeypatch):
+    from rf import collector, fallback
+
+    def unavailable():
+        raise collector.PortalUnavailable("HTTP 403")
+
+    monkeypatch.setattr(collector, "public_csv", unavailable)
+    monkeypatch.setattr(fallback, "recover", lambda: 10)
+    assert collector.collect() == 10
+
+    def malformed():
+        raise ValueError("Invalid publication time")
+
+    monkeypatch.setattr(collector, "public_csv", malformed)
+    with pytest.raises(ValueError, match="Invalid publication time"):
+        collector.collect()
+
+
+def test_wrong_git_blob_rejected(monkeypatch):
+    from rf import fallback
+    from types import SimpleNamespace
+
+    replies = iter([
+        SimpleNamespace(json=lambda: [{"sha": "a" * 40, "commit": {
+            "committer": {"date": "2026-12-12T16:00:00Z"}}}]),
+        SimpleNamespace(json=lambda: {"size": 3, "sha": "b" * 40}),
+        SimpleNamespace(content=b"abc"),
+    ])
+    monkeypatch.setattr(fallback, "fetch", lambda url: next(replies))
+    with pytest.raises(ValueError, match="Git revision"):
+        fallback.latest_file()

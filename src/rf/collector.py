@@ -1,5 +1,7 @@
 """Archive the public Fuel Finder CSV and index private, validated station snapshots."""
 import csv
+import hashlib
+import re
 import io
 import logging
 import subprocess
@@ -109,19 +111,58 @@ def index_snapshot(raw, published, root=REPO_ROOT):
     return len(frame)
 
 
-def collect():
-    """Use the official public button. Never store a temporary download URL."""
-    response = subprocess.run(
-        ["node", str(REPO_ROOT / "scripts/fuel_browser.cjs"), PORTAL],
-        capture_output=True, timeout=120, check=True,
-    )
+class PortalUnavailable(RuntimeError):
+    """The public download failed before a CSV could be validated."""
+
+
+def public_csv():
+    """Forward only known error codes. Never log signed download links."""
+    try:
+        response = subprocess.run(
+            ["node", str(REPO_ROOT / "scripts/fuel_browser.cjs"), PORTAL],
+            capture_output=True, timeout=120, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        raise PortalUnavailable("Fuel Finder browser timed out") from None
+    if response.returncode:
+        reason = response.stderr.decode(errors="replace").strip()
+        if not re.fullmatch(r"HTTP [45][0-9]{2}|navigation|publication|download|browser", reason):
+            reason = "browser runner failed"
+        raise PortalUnavailable(f"Fuel Finder portal unavailable ({reason})")
     label, content = response.stdout.split(b"\n", 1)
     retrieved = datetime.now(timezone.utc)
     published = datetime.strptime(label.decode(), "%d %B %Y at %I:%M %p").replace(tzinfo=timezone.utc)
+    return content, retrieved, published
+
+
+def check_release(content, published, root=REPO_ROOT):
+    """Prevent logging the same official release again on a scheduled retry."""
+    path = root / "data/processed/stations.duckdb"
+    if not path.exists():
+        return
+    with duckdb.connect(str(path), read_only=True) as db:
+        last = db.execute(
+            "SELECT published_utc, source_sha256 FROM snapshots ORDER BY retrieved_utc DESC LIMIT 1"
+        ).fetchone()
+    if last and (published <= last[0] or hashlib.sha256(content).hexdigest() == last[1]):
+        raise PortalUnavailable("Fuel Finder portal returned an unchanged or older release")
+
+
+def collect():
+    """Keep the official portal first and fail closed on invalid data."""
+    try:
+        content, retrieved, published = public_csv()
+        check_release(content, published)
+    except PortalUnavailable as error:
+        from rf.fallback import recover
+        logging.warning("%s. Trying the independent archive.", error)
+        return recover()
     raw = archive(content, retrieved, published)
-    return index_snapshot(raw, published)
+    count = index_snapshot(raw, published)
+    print(f"OFFICIAL: {count} stations, published {published.isoformat()}")
+    return count
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    print(f"Accepted {collect()} stations")
+    collect()
