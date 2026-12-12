@@ -1,10 +1,12 @@
 """Download national series from official publishers into immutable, dated files."""
 from datetime import datetime, timedelta, timezone
+import hashlib
 import re
 import json
 from pathlib import Path
 
 import pandas as pd
+import hashlib
 import requests
 
 from rf.provenance import REPO_ROOT, record_source, sha256
@@ -144,12 +146,26 @@ def holidays(council, government):
 EDITIONS = json.loads(Path(__file__).with_name("editions.json").read_text(encoding="utf8"))
 
 
+def eia_digest(stem, path):
+    """Fingerprint every parsed date and exact float independent of web scripts."""
+    html = path.read_text(encoding="latin1")
+    series = (read_brent(html) if stem == "brent" else
+              read_eia(html, PRODUCTS[stem][1], "Dollars per Gallon"))
+    rows = "".join(f"{date:%Y-%m-%d},{float(price).hex()}\n" for date, price in series.items())
+    return hashlib.sha256(rows.encode("ascii")).hexdigest()
+
+
 def raw_file(stem, root=REPO_ROOT):
     """For the frozen sample, accept only the pinned hash and a matching provenance row."""
     files = sorted((root / "data/raw").glob(f"{stem}_????????T??????Z.*"))
     if stem in EDITIONS:
         expected = EDITIONS[stem]["sha256"]
-        files = [p for p in files if sha256(p) == expected]
+        if stem in ("pump_2003", "pump_2018"):
+            files.extend((root / "fixtures/desnz").glob(f"{stem}_*.csv"))
+        exact = [p for p in files if sha256(p) == expected]
+        if not exact and "series_sha256" in EDITIONS[stem]:
+            exact = [p for p in files if eia_digest(stem, p) == EDITIONS[stem]["series_sha256"]]
+        files = exact
     if not files:
         raise FileNotFoundError(f"Missing pinned national input: {stem}")
     path = files[-1]

@@ -83,3 +83,29 @@ def test_frozen_fx_edition_and_log(tmp_path):
     (raw / "fx_20261212T000000Z.csv").write_bytes(b"revised")
     with pytest.raises(FileNotFoundError, match="pinned"):
         raw_file("fx", tmp_path)
+
+
+def test_desnz_peaks_offline(monkeypatch, tmp_path):
+    from datetime import date
+    from rf.replication import peaks
+    from rf.national import raw_file
+    import shutil
+
+    for folder in ("fixtures/desnz", "docs"):
+        shutil.copytree(folder, tmp_path / folder)
+    monkeypatch.setattr("rf.replication.raw_file", lambda name: raw_file(name, tmp_path))
+    assert peaks() == {"petrol": (date(2022, 7, 4), 106.675),
+                       "diesel": (date(2026, 10, 12), 113.750)}
+
+
+def test_eia_script_changes_do_not_mask_price_changes(tmp_path):
+    from rf.national import eia_digest
+    page = tmp_path / "page.htm"
+    table = ("Europe Brent Spot Price FOB (Dollars per Barrel)"
+             "<td class='B6'>2026 Jan-05</td>" + "<td class='B3'>72.1</td>" * 5 + "</tr>")
+    page.write_text(table)
+    digest = eia_digest("brent", page)
+    page.write_text("<script>1</script>" + table)
+    assert eia_digest("brent", page) == digest
+    page.write_text(table.replace("72.1", "72.2", 1))
+    assert eia_digest("brent", page) != digest

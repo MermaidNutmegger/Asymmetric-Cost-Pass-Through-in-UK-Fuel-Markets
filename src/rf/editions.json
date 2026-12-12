@@ -15,13 +15,15 @@
     "url": "https://www.eia.gov/dnav/pet/hist/EER_EPMRU_PF4_Y35NY_DPGD.htm",
     "sha256": "5a68a3db883b3d6333d447f725ea0d37e2c3296b937e86ca07be1b37221d68ad",
     "licence": "EIA reuse terms, private analysis",
-    "extension": "html"
+    "extension": "html",
+    "series_sha256": "b38186fd331ed63e8fecbb01b28afaa74959964a02a9425acfd41c70cda97bf9"
   },
   "ulsd": {
     "url": "https://www.eia.gov/dnav/pet/hist/EER_EPD2DXL0_PF4_Y35NY_DPGD.htm",
     "sha256": "e0748909429c280320dcceb6323ec226f1553cf64997ae1fa15adf3a1a4155c5",
     "licence": "EIA reuse terms, private analysis",
-    "extension": "html"
+    "extension": "html",
+    "series_sha256": "be695296d33d642e1874f7e1e4cd03358e97e0fa0695e58febfabffd4186589d"
   },
   "fx": {
     "url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Dec/2002&Dateto=10/Dec/2026&SeriesCodes=XUDLUSS&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
@@ -33,7 +35,8 @@
     "url": "https://www.eia.gov/dnav/pet/hist/rbrted.htm",
     "sha256": "ce12b075db48e6d0d0cdc5d2a617cdc4e4055ce9c50294164ea19dcd01c01b17",
     "licence": "EIA reuse terms, see above",
-    "extension": "html"
+    "extension": "html",
+    "series_sha256": "0442bf09bb50100e13c46af0d4ddaf26977f224b28c90439d4a631676e377dc3"
   },
   "cpi": {
     "url": "https://www.ons.gov.uk/generator?format=csv&uri=/economy/inflationandpriceindices/timeseries/d7bt/mm23",
