@@ -14,23 +14,23 @@ from rf.provenance import REPO_ROOT
 DRAWS = 1999
 SEED = 20261212
 FAMILY_SIZE = 14
-HORIZON = 7
+HORIZON = 14
 
 
-def design(changes):
+def design(changes, horizon=HORIZON):
     """Signed distributed lags. The coefficient sum difference scales a 10p shock."""
     x = pd.DataFrame({"rise": changes.clip(lower=0), "fall": changes.clip(upper=0)})
-    parts = [x.shift(lag).add_suffix(f"_{lag}") for lag in range(HORIZON)]
+    parts = [x.shift(lag).add_suffix(f"_{lag}") for lag in range(horizon)]
     return pd.concat(parts, axis=1).dropna()
 
 
-def simulate(changes, rho, seed=SEED):
+def simulate(changes, rho, seed=SEED, *, horizon=HORIZON):
     """Known-noise Gaussian scenario in pence, conditional on observed daily shocks."""
-    factors = design(changes)
+    factors = design(changes, horizon)
     matrix = np.column_stack([np.ones(len(factors)), factors])
     if np.linalg.matrix_rank(matrix) != matrix.shape[1]:
         raise ValueError("Insufficient independent price variation")
-    contrast = np.r_[0, np.tile([10, -10], HORIZON)]
+    contrast = np.r_[0, np.tile([10, -10], horizon)]
     weights = contrast @ np.linalg.pinv(matrix)
     # AR(1) with unit marginal SD. Other noise scales multiply the MDE linearly.
     rng = np.random.default_rng(seed)
@@ -67,14 +67,30 @@ def run():
         cost = prices.reindex(cutoff, method="ffill") / fx.reindex(cutoff, method="ffill")
         delta = (cost * PENCE_PER_POUND / LITRES_PER_US_GALLON).diff()
         delta.index = window
-        for rho in (0., .5):
-            rows.append(dict(product=name, start=window.min(), end=window.max(),
-                             rises=(delta > 0).sum(), falls=(delta < 0).sum(),
-                             design_days=len(design(delta)), rho=rho,
-                             mde_if_sd_1p=simulate(delta, rho)))
+        for horizon in (7, HORIZON, 21):
+            for rho in (0., .5):
+                rows.append(dict(product=name, start=window.min(), end=window.max(),
+                                 rises=(delta > 0).sum(), falls=(delta < 0).sum(),
+                                 horizon=horizon, design_days=len(design(delta, horizon)), rho=rho,
+                                 mde_if_sd_1p=simulate(delta, rho, horizon=horizon)))
     report = pd.DataFrame(rows)
     report.to_csv(REPO_ROOT / "data/processed/design_power.csv", index=False)
     print(report.to_string(index=False))
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(9, 5), layout="constrained")
+    sigma = np.linspace(0, 1, 101)
+    for row in report[report.horizon == HORIZON].itertuples():
+        ax.plot(sigma, sigma * row.mde_if_sd_1p, linestyle="--" if row.rho else "-",
+                color="#00665f" if row.product == "gasoline" else "#b45309",
+                label=f"{row.product.upper()}, autocorrelation {row.rho:g}")
+    ax.axhline(1, color="#475569", lw=1, label="1p target")
+    ax.set(xlabel="Assumed daily noise in high minus low rivalry prices (p/litre)",
+           ylabel="Detectable gap (p/litre per 10p shock)",
+           title="14-day response · simulated 80% power on the 2026 cost calendar",
+           xlim=(0, 1), ylim=(0, None))
+    ax.legend(frameon=False)
+    fig.savefig(REPO_ROOT / "data/processed/design_power.png", dpi=150)
+    plt.close(fig)
 
 
 if __name__ == "__main__":

@@ -10,11 +10,19 @@ from rf.national import holidays, raw_file, read_brent, read_fx, read_pumps
 from rf.provenance import REPO_ROOT
 
 
-def weekly():
+def survey_date(label, days, *, roll_all=False):
+    """Retain the printed date when rolling would contradict the published tax basis."""
+    later = reference_day(label, days)
+    def rates(day):
+        return duty(day.date()), vat(day.date())
+    return later if roll_all or rates(label) == rates(later) else label
+
+
+def weekly(*, roll_all=False):
     """Join by reference date and require independent agreement with reported taxes."""
     data = read_pumps(raw_file("pump_2003"), raw_file("pump_2018"))
     days = holidays(raw_file("bank_holidays"), raw_file("gov_holidays"))
-    data["working_day"] = [reference_day(label, days) for label in data.date]
+    data["working_day"] = [survey_date(label, days, roll_all=roll_all) for label in data.date]
     for row in data.itertuples():
         when = row.date.date()
         if not (row.duty_p == row.duty_d == duty(when)

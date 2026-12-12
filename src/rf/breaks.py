@@ -5,7 +5,7 @@ from statsmodels.tsa.stattools import adfuller, zivot_andrews
 
 from rf.costs import align_costs, pretax_price, prior_week
 from rf.groundwork import FIRST_WEEK, LAST_WEEK, MAX_LAG, make_panel, diagnostics
-from rf.national import PRODUCTS, read_brent, read_eia, raw_file, read_fx
+from rf.national import monthly_cpi, PRODUCTS, read_brent, read_eia, raw_file, read_fx
 from rf.overview import weekly
 from rf.provenance import REPO_ROOT
 
@@ -52,9 +52,9 @@ def search(price, cost, model):
     return pd.DataFrame(results)
 
 
-def working_day_panel(prior_day=False, trading=False):
+def working_day_panel(prior_day=False, trading=False, *, roll_all=False):
     """Reconstruct working-day observation dates and apply matching tax boundaries."""
-    panel = weekly().loc[FIRST_WEEK:LAST_WEEK].copy()
+    panel = weekly(roll_all=roll_all).loc[FIRST_WEEK:LAST_WEEK].copy()
     def compare(quotes, product):
         if prior_day or trading:
             costs = prior_week(quotes, fx, panel.working_day, product=product)
@@ -89,19 +89,23 @@ def unit_breaks(panel):
 
 def deflated(panel, path):
     """ONS D7BT. Only complete published CPI months, at 2015 prices, ex post."""
-    import csv
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        rows = dict(csv.reader(stream))
-    if rows.get("CDID") != "D7BT":
-        raise ValueError("Unexpected deflator")
+    monthly = monthly_cpi(path)
     index = pd.PeriodIndex(panel.index, freq="M")
-    monthly = {pd.to_datetime(k, format="%Y %b").to_period("M"): float(v)
-               for k, v in rows.items() if len(k) == 8 and k[:4].isdigit() and k[5:].isalpha()}
     available = index <= max(monthly)
     factors = pd.Series(index[available].map(monthly), index=panel.index[available])
     if factors.isna().any() or (factors <= 0).any():
         raise ValueError("CPI missing or invalid inside sample")
     return panel.loc[available].div(factors / 100, axis=0)
+
+
+def export_checks():
+    """Export the two inputs for a separate, optional Phillips–Ouliaris check."""
+    folder = REPO_ROOT / "data/processed/groundwork"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, panel in (("printed", make_panel()),
+                        ("all_holidays", working_day_panel(True, roll_all=True)),
+                        ("prior_close", working_day_panel(True))):
+        panel[["petrol_pretax", "brent"]].to_csv(folder / f"{name}_check.csv")
 
 
 def run():
@@ -112,6 +116,7 @@ def run():
     diagnostics(working_day_panel(True), folder / "prior_close")
     for timing, panel in (("printed", make_panel()), ("working", working_day_panel()),
                           ("prior_close", working_day_panel(True)),
+                          ("all_holidays", working_day_panel(True, roll_all=True)),
                           ("five_trading", working_day_panel(trading=True)),
                           ("real", deflated(working_day_panel(True), raw_file("cpi")))):
         unit.append(unit_breaks(panel).assign(timing=timing))

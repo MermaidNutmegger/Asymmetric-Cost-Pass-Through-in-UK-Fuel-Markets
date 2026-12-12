@@ -76,3 +76,32 @@ def test_power_design_preserves_gaps_and_scale():
     assert simulate(2 * delta, 0) == pytest.approx(simulate(delta, 0) / 2)
     with pytest.raises(ValueError):
         simulate(delta.abs(), 0)
+
+
+def test_age_filters_lose_catch_up_cuts():
+    from rf.quote_audit import compare
+    old = {"slow": (140, 16), "fast": (140, 7), "flat": (150, 31), "gone": (180, 90)}
+    new = {"slow": (130, 0), "fast": (139, 0), "flat": (150, 32), "new": (140, 0)}
+    assert compare(old, new) == dict(pairs=3, cuts=2, lost_7=1, lost_14=1, lost_30=0)
+
+
+def test_horizon_and_tax_boundaries():
+    from rf.overview import survey_date
+    series = pd.Series(np.arange(50))
+    assert design(series).shape == (37, 28)
+    assert design(series, 21).shape == (30, 42)
+    for label in pd.to_datetime(["2009-08-31", "2011-01-03"]):
+        assert survey_date(label, [label]) == label
+        assert survey_date(label, [label], roll_all=True) == label + pd.Timedelta(days=1)
+    ordinary = pd.Timestamp("2024-05-06")
+    assert survey_date(ordinary, [ordinary]) == ordinary + pd.Timedelta(days=1)
+
+
+def test_placebo_uses_matched_ids_and_fixed_groups():
+    from rf.quote_audit import placebo_gap
+    before = {str(i): (135, 4) for i in range(40)}
+    after = {str(i): (132, 0) for i in reversed(range(40))}
+    after["entrant"] = (100, 1)
+    assert placebo_gap(before, after) == 0
+    with pytest.raises(ValueError, match="Empty placebo"):
+        placebo_gap({}, after)
