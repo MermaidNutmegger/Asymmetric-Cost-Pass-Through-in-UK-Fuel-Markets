@@ -4,7 +4,7 @@
 
 | Source | Series | Licence / terms | Status |
 |---|---|---|---|
-| DESNZ, Weekly road fuel prices | Two CSVs: 2003 to 2017, and 2018 onwards | OGL v3.0, no separate notice in either CSV | Retrieved |
+| DESNZ, Weekly road fuel prices | Two CSVs: 2003 to 2017, and 2018 onwards | OGL v3.0, no separate notice in either CSV | Unchanged copies in fixtures/desnz under their logged filenames |
 | Bank of England Database | XUDLUSS: spot exchange rate, US$ into sterling (US$ per £1), daily | Bank of England Database terms, exceptions below | Retrieved |
 | US EIA | RBRTE: Europe Brent spot price FOB, US$ per barrel, daily | EIA reuse policy, see below | Retrieved |
 | Fuel Finder | Station-level prices CSV | OGL v3.0 subject to exclusions, see below | Private snapshots |

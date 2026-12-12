@@ -31,7 +31,7 @@ pytest
 
 ## National comparison
 
-Run `python -m rf.replication` for the two nominal pre-tax peaks from DESNZ. This quick check needs no FX data. For the full comparison run `python -m rf.replication --all`, then `python -m rf.overview`. The latter uses the seven calendar days ending before the reconstructed UK survey morning. Frozen source hashes prevent a revised download from silently changing the results. If a publisher has revised a file, an exact rebuild needs the recorded vintage. See [replication notes](docs/REPLICATION.md). See the [source register](docs/SOURCES.md) for release hashes, attribution and terms, and [decision log](docs/DECISIONS.md) for open timing choices.
+Run `python -m rf.replication` for the two nominal pre-tax peaks from DESNZ. This check uses the two included OGL CSVs and runs offline. For the full comparison run `python -m rf.replication --all`, then `python -m rf.overview`. The latter uses the seven calendar days ending before the reconstructed UK survey morning. Frozen source hashes prevent a revised download from silently changing the results. If a publisher has revised a file, an exact rebuild needs the recorded vintage. See [replication notes](docs/REPLICATION.md). See the [source register](docs/SOURCES.md) for release hashes, attribution and terms, and [decision log](docs/DECISIONS.md) for open timing choices.
 
 For the initial printed-date checks run `python -m rf.groundwork`. Run `python -m rf.breaks` for the revised timing, structural changes and inflation sensitivities. This writes the diagnostics and signed residuals under `data/processed/groundwork/`. KPSS prints a warning outside its tabulated range. Read the bounds recorded in the CSV. Updates can revise historical values, so preserve the logged editions for replication.
 
@@ -45,7 +45,7 @@ Contains public sector information licensed under the [Open Government Licence v
 
 Bacon, R. W. (1991). Rockets and feathers: the asymmetric speed of adjustment of UK retail gasoline prices to cost changes. *Energy Economics*, 13(3), 211–218.
 
-OpenAI Codex assisted with research design, implementation, testing, preliminary diagnostics and documentation.
+I used OpenAI’s coding assistant for help with research design, implementation, testing, preliminary diagnostics and documentation.
 
 ## Licence
 

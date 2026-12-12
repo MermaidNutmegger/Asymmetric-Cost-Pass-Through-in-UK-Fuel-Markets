@@ -41,3 +41,23 @@ A levels regression can look convincing even if two series just drift. ADF start
 ## What does the sign mean?
 
 I subtract the fitted price from the actual price. A positive lagged error means the retail price was high relative to the model. A negative adjustment coefficient then pushes predicted price changes down. A negative error multiplied by a negative adjustment coefficient pushes them up. These are model implications to test, not assumptions about the findings.
+
+## Why an error correction model?
+
+A levels regression gives one long-run association. I also want to know how much changes immediately, how much follows later and whether a previous gap closes. A lasting shift in the usual gap could make early years look cheap and later years expensive. I therefore compare a level shift with an unchanged relationship and a changing slope. The review prompted this change. I recorded the conflicting tests in D11.
+
+## Could 2022 drive the answer?
+
+I cannot rule that out yet. Both refined level-shift diagnostics select dates before 2022. Those dates say nothing by themselves about response speeds. I would repeat the analysis excluding 2022, discard lags crossing the gap and compare the earlier and later samples.
+
+## Why might rivalry and prices move together?
+
+Busy sites can attract entry and turn over stock quickly. Two sites with the same sign can set prices independently, and distant sites may follow one central rule. I need evidence about operators, timing and location before interpreting a local pattern. Even then the comparison is observational.
+
+## What would I tell the CMA?
+
+I can document prices and check the timing of benchmarks. I cannot yet conclude that retailers pass on falls slowly. My additional question is whether any delay varies with nearby rivalry. Contract terms, dates of deliveries and actual acquisition costs would make that comparison more credible.
+
+## What would better data change?
+
+With verified publication histories I could distinguish a report that went stale from a price that genuinely stayed fixed. With volumes and delivery dates I could test inventory explanations directly. Archived snapshots cannot show every price between captures.
