@@ -1,0 +1,56 @@
+{
+  "pump_2003": {
+    "url": "https://assets.publishing.service.gov.uk/media/68a3326b32d2c63f869343a3/weekly_road_fuel_prices_2003_to_2017.csv",
+    "sha256": "602a06e8a1b557f42fe93e013e88d3c06075fe376dbcd944b40e0493401247f9",
+    "licence": "DESNZ OGL v3.0",
+    "extension": "csv"
+  },
+  "pump_2018": {
+    "url": "https://assets.publishing.service.gov.uk/media/6b16ce7ab9dd7b976712405d/CSV__2018_-__.csv",
+    "sha256": "603428009799aa8461651d47d75f133ecdd1657d78d0ed9ffa417ce4315f6423",
+    "licence": "DESNZ OGL v3.0",
+    "extension": "csv"
+  },
+  "gasoline": {
+    "url": "https://www.eia.gov/dnav/pet/hist/EER_EPMRU_PF4_Y35NY_DPGD.htm",
+    "sha256": "5a68a3db883b3d6333d447f725ea0d37e2c3296b937e86ca07be1b37221d68ad",
+    "licence": "EIA reuse terms, private analysis",
+    "extension": "html"
+  },
+  "ulsd": {
+    "url": "https://www.eia.gov/dnav/pet/hist/EER_EPD2DXL0_PF4_Y35NY_DPGD.htm",
+    "sha256": "e0748909429c280320dcceb6323ec226f1553cf64997ae1fa15adf3a1a4155c5",
+    "licence": "EIA reuse terms, private analysis",
+    "extension": "html"
+  },
+  "fx": {
+    "url": "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Dec/2002&Dateto=10/Dec/2026&SeriesCodes=XUDLUSS&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N",
+    "sha256": "e4ffe2056e0b09fa946e4975a3dc9d7f9d5afbcf94815f1a6160055771639694",
+    "licence": "Bank of England Database terms, private analysis",
+    "extension": "csv"
+  },
+  "brent": {
+    "url": "https://www.eia.gov/dnav/pet/hist/rbrted.htm",
+    "sha256": "ce12b075db48e6d0d0cdc5d2a617cdc4e4055ce9c50294164ea19dcd01c01b17",
+    "licence": "EIA reuse terms, see above",
+    "extension": "html"
+  },
+  "cpi": {
+    "url": "https://www.ons.gov.uk/generator?format=csv&uri=/economy/inflationandpriceindices/timeseries/d7bt/mm23",
+    "sha256": "fe1d758dfed5205f458062a27097983e266989c8a2d262642b80c4e827a3bfab",
+    "licence": "ONS OGL v3.0",
+    "extension": "csv"
+  },
+  "bank_holidays": {
+    "url": "https://cityobservatory.birmingham.gov.uk/api/explore/v2.1/catalog/datasets/uk-bank-holidays/exports/csv",
+    "sha256": "9f8fdce9d7dbfe583d5da7b14f17ae641cfd51500887f12b64cf534dd470a7d2",
+    "licence": "Birmingham City Council OGL v3.0",
+    "extension": "csv"
+  },
+  "gov_holidays": {
+    "url": "https://www.gov.uk/bank-holidays.json",
+    "sha256": "d699abfad684b428392302cd9f3fd32f3550ff11ede9e6870954e5ea9046dd2c",
+    "licence": "GOV.UK OGL v3.0",
+    "extension": "json"
+  }
+}

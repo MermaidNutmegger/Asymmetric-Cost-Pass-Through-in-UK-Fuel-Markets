@@ -71,3 +71,15 @@ def test_download_writes_exact_body_and_log(tmp_path, monkeypatch):
     raw = national.download("test", response.url, "fixture")
     assert raw.read_bytes() == b"abc"
     assert response.url in log.read_text() and sha256(raw) in log.read_text()
+
+
+def test_frozen_fx_edition_and_log(tmp_path):
+    from rf.national import EDITIONS, raw_file
+
+    # Private 2 Dec 2002 to 10 Dec 2026 series logged in docs/SOURCES.md.
+    assert EDITIONS["fx"]["sha256"] == "e4ffe2056e0b09fa946e4975a3dc9d7f9d5afbcf94815f1a6160055771639694"
+    raw = tmp_path / "data/raw"
+    raw.mkdir(parents=True)
+    (raw / "fx_20261212T000000Z.csv").write_bytes(b"revised")
+    with pytest.raises(FileNotFoundError, match="pinned"):
+        raw_file("fx", tmp_path)

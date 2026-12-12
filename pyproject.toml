@@ -16,4 +16,4 @@ testpaths = ["tests"]
 filterwarnings = ["error::pandas.errors.ChainedAssignmentError"]
 
 [tool.setuptools.package-data]
-rf = ["fuel_header.txt"]
+rf = ["fuel_header.txt", "editions.json"]

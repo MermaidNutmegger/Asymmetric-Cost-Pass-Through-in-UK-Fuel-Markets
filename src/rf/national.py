@@ -141,11 +141,17 @@ def holidays(council, government):
     return old[old.year < official.min().year].union(official)
 
 
+EDITIONS = json.loads(Path(__file__).with_name("editions.json").read_text(encoding="utf8"))
+
+
 def raw_file(stem, root=REPO_ROOT):
-    """Select the most recent local edition, checking its exact log entry."""
+    """For the frozen sample, accept only the pinned hash and a matching provenance row."""
     files = sorted((root / "data/raw").glob(f"{stem}_????????T??????Z.*"))
+    if stem in EDITIONS:
+        expected = EDITIONS[stem]["sha256"]
+        files = [p for p in files if sha256(p) == expected]
     if not files:
-        raise FileNotFoundError(f"Missing national input: {stem}")
+        raise FileNotFoundError(f"Missing pinned national input: {stem}")
     path = files[-1]
     log = (root / "docs/SOURCES.md").read_text(encoding="utf8")
     digest = sha256(path)
