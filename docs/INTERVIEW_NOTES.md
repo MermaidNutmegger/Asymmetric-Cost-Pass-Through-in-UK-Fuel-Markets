@@ -25,3 +25,19 @@ The ECM, the 2022 exclusion, competition and location choice, zonal pricing, imp
 I preserved the date printed in each DESNZ row and used a separate Monday key to count weeks. I found 1,227 weeks from 9 June 2003 to 7 December 2026, with no duplicates or gaps. The labels on 26 August 2003, 4 May and 31 August 2004, 18 April 2006 and 10 April 2007 are Tuesdays. The label on 28 August 2013 is a Wednesday. Forcing Monday dates could attach the wrong costs. For Brent, I keep blank daily cells in their weekday positions so a missing Tuesday cannot move Wednesday's price back a day.
 
 The EIA file contains 9,147 daily quotations from 20 May 1987 to 8 December 2026. The exchange-rate download contains 6,072 observations from 2 December 2002 to 10 December 2026. Counts describe the archived inputs, before aligning the samples.
+
+## Why strip VAT first?
+
+VAT applies to the price including duty. Dividing the pump price by one plus the VAT rate gives a price that still includes duty. Subtracting duty then isolates the pre-tax component. I checked the dated schedules against both fuel columns on every published date.
+
+## What does the chart tell me?
+
+The consumer price less taxes and crude is a combined spread. It can reflect refining, shipping, distribution, inventories and retailing. It cannot measure retail profits or tell me whether increases reach drivers faster. I computed daily sterling costs before averaging because the exchange rate and the oil price both change during a week.
+
+## Why do the groundwork?
+
+A levels regression can look convincing even if two series just drift. ADF starts from a unit root and KPSS from stationarity. If the evidence supports differences that are stable but levels that drift together, I then test whether the gap from the fitted relationship is stable. I use cointegration critical values because the fitted gap was estimated from these observations. If the evidence fails, I cannot defend a speed of return to an equilibrium.
+
+## What does the sign mean?
+
+I subtract the fitted price from the actual price. A positive lagged error means the retail price was high relative to the model. A negative adjustment coefficient then pushes predicted price changes down. A negative error multiplied by a negative adjustment coefficient pushes them up. These are model implications to test, not assumptions about the findings.
