@@ -109,3 +109,55 @@ def test_eia_script_changes_do_not_mask_price_changes(tmp_path):
     assert eia_digest("brent", page) == digest
     page.write_text(table.replace("72.1", "72.2", 1))
     assert eia_digest("brent", page) != digest
+
+
+def test_eia_frozen_window_and_provenance(tmp_path, monkeypatch):
+    from rf.national import EDITIONS, eia_digest, raw_file
+    from rf.provenance import sha256
+
+    def week(label, values):
+        cells = "".join(f"<td class='B3'>{v}</td>" for v in values)
+        return f"<td class='B6'>{label}</td>{cells}</tr>"
+
+    path = tmp_path / "data/raw/brent_20261222T000000Z.html"
+    path.parent.mkdir(parents=True)
+    log = tmp_path / "docs/SOURCES.md"
+    log.parent.mkdir()
+    title = "Europe Brent Spot Price FOB (Dollars per Barrel)"
+    path.write_text(title + week("2026 Dec-07", [71, 72, "", "", ""]))
+    monkeypatch.setitem(EDITIONS["brent"], "series_sha256", eia_digest("brent", path))
+    extra = week("2026 Dec-14", [90] * 5)
+    path.write_text(title + week("2026 Dec-07", [71, 72, 73, 74, 75]) + extra)
+    log.write_text("")
+    with pytest.raises(ValueError, match="Unlogged"):
+        raw_file("brent", tmp_path)
+    log.write_text(f"| {path.name} | {sha256(path)} |")
+    assert raw_file("brent", tmp_path) == path
+    assert read_brent(path.read_text()).tolist() == [71., 72.]
+    path.write_text(title + week("2026 Dec-07", [71, 99, 73, 74, 75]) + extra)
+    log.write_text(f"| {path.name} | {sha256(path)} |")
+    with pytest.raises(FileNotFoundError):
+        raw_file("brent", tmp_path)
+
+
+@pytest.mark.parametrize("name,first,later,change", [
+    ("cpi", "CDID,D7BT\n2026 OCT,123\n", "2026 NOV,126\n", "123"),
+    ("bank_holidays", "uk_bank_holidays\n2019-01-01\n", "2027-01-01\n", "2019"),
+    ("gov_holidays", "2026-01-01", "2027-01-01", "2026"),
+])
+def test_digest_limits(tmp_path, name, first, later, change):
+    from rf.national import window_digest
+    import json
+    path = tmp_path / "source"
+
+    def digest(row, extra=""):
+        if name == "gov_holidays":
+            events = [{"date": d} for d in (row, extra) if d]
+            path.write_text(json.dumps({"england-and-wales": {"events": events}}))
+        else:
+            path.write_text(row + extra)
+        return window_digest(name, path)
+
+    expected = digest(first)
+    assert digest(first, later) == expected
+    assert digest(first.replace(change, str(int(change) - 1)), later) != expected

@@ -1,11 +1,13 @@
 """Download national series from official publishers into immutable, dated files."""
 from datetime import datetime, timedelta, timezone
+import csv
 import hashlib
 import re
 import json
 from pathlib import Path
 
 import pandas as pd
+import csv
 import hashlib
 import requests
 
@@ -117,7 +119,7 @@ def read_eia(html, title, units):
             if day in values:
                 raise ValueError("Duplicate EIA date")
             values[day] = float(value) if value else float("nan")
-    return pd.Series(values, name=units).dropna().sort_index()
+    return pd.Series(values, name=units).dropna().sort_index().loc[:EIA_END]
 
 
 def read_fx(path):
@@ -134,13 +136,41 @@ def read_fx(path):
     return result.sort_index()
 
 
+# Freeze the observation windows as well as the content hashes. Later releases
+# must neither change the sample nor shift the historical calendar splice.
+EIA_END = "2026-12-08"
+CPI_END = pd.Period("2026-10", freq="M")
+
+
+def monthly_cpi(path):
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.reader(stream))
+    if ["CDID", "D7BT"] not in rows:
+        raise ValueError("Unexpected deflator")
+    monthly = {}
+    for key, value in rows:
+        if re.fullmatch(r"\d{4} [A-Za-z]{3}", key):
+            month = pd.to_datetime(key, format="%Y %b").to_period("M")
+            if month <= CPI_END:
+                if month in monthly:
+                    raise ValueError("Duplicate CPI month")
+                monthly[month] = float(value)
+    return monthly
+
+
+def calendar_dates(path, official):
+    if official:
+        events = json.loads(Path(path).read_text(encoding="utf8"))["england-and-wales"]["events"]
+        return pd.DatetimeIndex(event["date"] for event in events)
+    return pd.DatetimeIndex(pd.read_csv(path)["uk_bank_holidays"])
+
+
 def holidays(council, government):
     """Use the UK government's entire available years in preference to projected dates."""
-    history = pd.read_csv(council)
-    old = pd.DatetimeIndex(history["uk_bank_holidays"])
-    events = json.loads(Path(government).read_text(encoding="utf8"))["england-and-wales"]["events"]
-    official = pd.DatetimeIndex(event["date"] for event in events)
-    return old[old.year < official.min().year].union(official)
+    old = calendar_dates(council, False)
+    official = calendar_dates(government, True)
+    return old[(old.year >= 2003) & (old.year < 2021)].union(
+        official[(official.year >= 2021) & (official.year <= 2026)])
 
 
 EDITIONS = json.loads(Path(__file__).with_name("editions.json").read_text(encoding="utf8"))
@@ -155,6 +185,21 @@ def eia_digest(stem, path):
     return hashlib.sha256(rows.encode("ascii")).hexdigest()
 
 
+def window_digest(stem, path):
+    """Match only the observations consumed by the frozen research build."""
+    if stem == "cpi":
+        rows = "".join(f"{m},{value.hex()}\n" for m, value in sorted(monthly_cpi(path).items())
+                       if m >= pd.Period("2006-06", freq="M"))
+    elif stem in ("gov_holidays", "bank_holidays"):
+        official = stem == "gov_holidays"
+        start, end = (2021, 2026) if official else (2003, 2020)
+        rows = "".join(f"{d:%Y-%m-%d}\n" for d in calendar_dates(path, official).sort_values()
+                       if start <= d.year <= end)
+    else:
+        return eia_digest(stem, path)
+    return hashlib.sha256(rows.encode("ascii")).hexdigest()
+
+
 def raw_file(stem, root=REPO_ROOT):
     """For the frozen sample, accept only the pinned hash and a matching provenance row."""
     files = sorted((root / "data/raw").glob(f"{stem}_????????T??????Z.*"))
@@ -164,7 +209,7 @@ def raw_file(stem, root=REPO_ROOT):
             files.extend((root / "fixtures/desnz").glob(f"{stem}_*.csv"))
         exact = [p for p in files if sha256(p) == expected]
         if not exact and "series_sha256" in EDITIONS[stem]:
-            exact = [p for p in files if eia_digest(stem, p) == EDITIONS[stem]["series_sha256"]]
+            exact = [p for p in files if window_digest(stem, p) == EDITIONS[stem]["series_sha256"]]
         files = exact
     if not files:
         raise FileNotFoundError(f"Missing pinned national input: {stem}")

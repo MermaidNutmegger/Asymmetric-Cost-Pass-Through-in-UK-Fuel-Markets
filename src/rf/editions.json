@@ -42,18 +42,21 @@
     "url": "https://www.ons.gov.uk/generator?format=csv&uri=/economy/inflationandpriceindices/timeseries/d7bt/mm23",
     "sha256": "fe1d758dfed5205f458062a27097983e266989c8a2d262642b80c4e827a3bfab",
     "licence": "ONS OGL v3.0",
-    "extension": "csv"
+    "extension": "csv",
+    "series_sha256": "f08be3289f62c2b8cbebb50d87c45b9a4ad038c11466d1851012a6ba8e15d6b8"
   },
   "bank_holidays": {
     "url": "https://cityobservatory.birmingham.gov.uk/api/explore/v2.1/catalog/datasets/uk-bank-holidays/exports/csv",
     "sha256": "9f8fdce9d7dbfe583d5da7b14f17ae641cfd51500887f12b64cf534dd470a7d2",
     "licence": "Birmingham City Council OGL v3.0",
-    "extension": "csv"
+    "extension": "csv",
+    "series_sha256": "e651f5159c66fb166688a53c5e86f13b2a68c7adffdf12b5b7bcd3e5025b050a"
   },
   "gov_holidays": {
     "url": "https://www.gov.uk/bank-holidays.json",
     "sha256": "d699abfad684b428392302cd9f3fd32f3550ff11ede9e6870954e5ea9046dd2c",
     "licence": "GOV.UK OGL v3.0",
-    "extension": "json"
+    "extension": "json",
+    "series_sha256": "59074f0b84e401fac34dc3525363d7d5f0c0059eef9b83122b0838927a204aac"
   }
 }
