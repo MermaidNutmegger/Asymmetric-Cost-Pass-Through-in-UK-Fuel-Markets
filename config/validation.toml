@@ -1,0 +1,36 @@
+# Candidate settings for synthetic validation. No empirical winner selected.
+[national]
+horizon_weeks = 8
+shock_pence = 10.0
+report_weeks = [1, 2, 4, 8]
+q_max = 8
+r_max = 8
+hac_lags = 8
+bg_lags = [4, 12]
+bg_alpha = 0.05
+trim = 0.15
+min_regime_share = 0.20
+bootstrap_draws = 1999
+bootstrap_max_failure_share = 0.05
+seed = 20261212
+first_stage = "onestep"
+threshold = "zero"
+interval = "compare"
+model = "C"
+break_rule = "one"
+calibration_draws = 199
+second_share = 0.05
+equivalence_margin = 4.0
+
+[validation]
+screen_samples = 200
+screen_max_rejections = 21
+final_samples = 500
+final_draws = 399
+max_size = 0.075
+max_wilson = 0.10
+coverage = [0.92, 0.98]
+bias_absolute = 1.0
+bias_fraction = 0.10
+power_target = 0.80
+correlations = [0.0, 0.5, 0.8]
