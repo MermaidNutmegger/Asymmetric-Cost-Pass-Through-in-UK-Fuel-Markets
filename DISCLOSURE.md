@@ -1,3 +1,3 @@
 # AI use
 
-I an AI assistant for help with research design, documentation and preliminary implementation.
+I used an AI assistant for help with research design, documentation and preliminary implementation.
