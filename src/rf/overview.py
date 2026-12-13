@@ -49,7 +49,7 @@ def chart(data, output):
     fig, axes = plt.subplots(2, 1, figsize=(12, 8), sharex=True, height_ratios=[1.6, 1])
     fig.subplots_adjust(left=.08, right=.97, top=.79, bottom=.16, hspace=.31)
     start, end = data.date.iloc[0], data.date.iloc[-1]
-    fig.text(.08, .945, "ROCKETS & FEATHERS     /     UK WEEKLY PRICES", color="#00756e",
+    fig.text(.08, .945, "ASYMMETRIC COST PASS-THROUGH IN UK FUEL MARKETS", color="#00756e",
              fontsize=10, weight="bold")
     fig.text(.08, .889, "UK pre-tax petrol peaked in 2022 and diesel in 2026",
              fontsize=22, color=ink, weight="bold")

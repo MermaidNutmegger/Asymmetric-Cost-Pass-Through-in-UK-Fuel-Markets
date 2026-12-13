@@ -1,4 +1,4 @@
-"""Reusable code for the Rockets & Feathers project."""
+"""Asymmetric Cost Pass-Through in UK Fuel Markets."""
 
 import warnings
 

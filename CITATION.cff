@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "Asymmetric Cost Pass-Through in UK Fuel Markets"
+authors:
+  - family-names: "Kenny"
+    given-names: "Samuel"
+repository-code: "https://github.com/MermaidNutmegger/Rockets-Feathers"
+license: MIT
+version: "0.1.0"
+keywords:
+  - fuel prices
+  - asymmetric price adjustment
+  - rockets and feathers
+  - cost pass-through
+  - error correction model
+  - competition economics
