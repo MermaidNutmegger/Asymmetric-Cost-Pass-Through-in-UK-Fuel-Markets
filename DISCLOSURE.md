@@ -1,3 +1,3 @@
 # AI use
 
-I used OpenAI’s coding assistant for help with research design, implementation, testing, preliminary diagnostics and documentation.
+I an AI assistant for help with research design, documentation and preliminary implementation.
