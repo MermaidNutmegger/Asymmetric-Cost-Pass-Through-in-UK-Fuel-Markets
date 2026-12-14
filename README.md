@@ -47,7 +47,7 @@ The [validation design](docs/VALIDATION.md) describes the proposed changes to th
 | DESNZ weekly petrol and diesel prices | Two unchanged [CSV files](fixtures/desnz) under the Open Government Licence |
 | Duty and VAT | [Dated rates](src/rf/costs.py) checked against the published tables |
 | EIA fuel prices, Bank of England exchange rates, ONS inflation and holiday calendars | Verified locally against [recorded editions](src/rf/editions.json). Historical versions may change. |
-| Fuel Finder | Private snapshots. The scheduled checker currently follows an independent archive. The [collection guide](docs/COLLECTION.md) explains how official records are kept separate. |
+| Fuel Finder | Private snapshots. The scheduled checker uses the official API and keeps an independent archive as backup. The [collection guide](docs/COLLECTION.md) explains how official records are kept separate. |
 
 ## Reproduce the price peaks
 
@@ -81,8 +81,10 @@ After installation the peak check runs offline. The [replication guide](docs/REP
 - [Greenwood-Nimmo and Shin (2013)](https://eprints.whiterose.ac.uk/id/eprint/76723/1/1_s2.0_S0165176513004278_main.pdf). UK retail energy prices, asymmetric adjustment and taxation.
 - CMA (2026). [August monitoring report](https://www.gov.uk/government/publications/enhanced-road-fuel-monitoring-report-august-2026) and [December annual report](docs/SOURCES.md), chapter 5.
 
-## Attribution and citation
+## Attribution
 
 Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Sources include DESNZ, HMRC and ONS. Oil price data from the U.S. Energy Information Administration, retrieved 12 December 2026. Exchange rates from the Bank of England Database.
 
-This independent project has no affiliation with the agencies listed above. The [MIT licence](LICENSE) covers the code. Each data source retains its [own terms](docs/SOURCES.md). See [CITATION.cff](CITATION.cff) to cite this work.
+This independent project has no affiliation with the agencies listed above. The [MIT licence](LICENSE) covers the code. Each data source retains its [own terms](docs/SOURCES.md).
+
+[AI use and disclosure](DISCLOSURE.md) · [Research engineering and the proposed literature workflow](research/literature/README.md)
