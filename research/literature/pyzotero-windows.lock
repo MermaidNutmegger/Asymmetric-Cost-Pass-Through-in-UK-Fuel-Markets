@@ -1,0 +1,15 @@
+anyio==4.16.0
+bibtexparser==2.1.0
+feedparser==6.0.14
+feedparser-sgmllib==2.1.0
+h11==0.16.0
+httpcore2==2.18.1
+httpx2==2.18.1
+idna==3.22
+pylatexenc==2.11
+pyzotero==1.18.0
+truststore==0.10.5
+typing-extensions==4.16.0
+tzdata==2026.6
+tzlocal==5.4.5
+whenever==0.11.0
