@@ -25,6 +25,10 @@ The first call should save two samples. The last should resume at two and finish
 
 ## Before qualification
 
+The [engineering notes](QUALIFICATION_ENGINEERING.md) describe the experimental options and the [draft assignments](qualification-pairs.csv). To check counts without opening data or starting workers use `python -m rf.validation.preview`. The preview is a development aid. No stage is approved by running it. For software checks use `python -m pytest -q -W error tests/validation`. For single-process timing of the numerical routines use `python scripts/benchmark_validation_kernels.py`.
+
+New records include per-draw failure indices, scales and fitted response paths for area calculations. No new identity can resume an older code version. Old demonstration records can still be inspected with `status`. The experimental review code expects the expanded fields and must not be used to score old demonstrations.
+
 A future plan must specify the stage, hypothesis, sample count, draws and cells. Each cell contains an explicit structural scenario and calibration. Pair fuels using a common cell number and correlation. The benchmark field in a demo is a label only. Conventional screening and final runs use frozen market cost paths and simulated retail prices. No pooled warp-speed screening is implemented. The final stage requires fixed interval settings and the committed private seed. Do not start until the [validation decisions](VALIDATION.md) are frozen. This runner executes a supplied design. It cannot decide which design is defensible.
 
 ## What changed computationally

@@ -6,7 +6,12 @@ import json
 
 import numpy as np
 
-from . import audit, inference, scenarios
+from . import audit, ecm, inference, scenarios
+
+
+def settings_hash(cfg):
+    """Preserve the historical JSON spacing used in per-sample checksums."""
+    return hashlib.sha256(json.dumps(cfg, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -42,8 +47,13 @@ def repetition(cost, cell, cfg, *, root, stage, sample, hypothesis, draws):
                                   horizon=n["horizon_weeks"], shock=n["shock_pence"])
     result = inference.bootstrap(p, cost, cfg=cfg, hypothesis=hypothesis, draws=draws, seed=boot_seed)
     fit = result.pop("fit")
-    digest = hashlib.sha256(json.dumps(cfg, sort_keys=True, allow_nan=False).encode()).hexdigest()
-    result.update(settings_sha256=digest, sample=sample, cell=cell.number, fuel=cell.fuel, benchmark=cell.benchmark,
+    if hypothesis == "area":
+        paths = ecm.response_paths(fit.coef(), fit.q, fit.r, fit.long_run.slope_post,
+                                   n["horizon_weeks"], n["shock_pence"], fit.tau)
+        result.update(paths=paths.to_dict(orient="list"), slope=fit.long_run.slope_post,
+                      overlap=None if fit.differences else ecm.overlap(fit, n["min_regime_share"]))
+    result.update(settings_sha256=settings_hash(cfg), sample=sample, cell=cell.number, fuel=cell.fuel,
+                  benchmark=cell.benchmark,
                   area_truth=truth, cuts=fit.long_run.cuts, bg_path=fit.bg_path,
                   q=fit.q, r=fit.r, diagnostic_passed=fit.complete, threshold=fit.tau)
     return result

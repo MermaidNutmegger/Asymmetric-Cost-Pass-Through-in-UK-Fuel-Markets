@@ -15,7 +15,7 @@ def market_costs():
     """Rebuild the D15 windows from calendar data, without opening retail prices."""
     weeks = pd.date_range("2006-06-26", "2026-12-07", freq="W-MON")
     days = holidays(raw_file("bank_holidays"), raw_file("gov_holidays"))
-    # Only these two printed exceptions lie in the common window (INTERVIEW_NOTES).
+    # These are the two non-Monday survey labels in the common window.
     exceptions = {pd.Timestamp("2007-04-09"): pd.Timestamp("2007-04-10"),
                   pd.Timestamp("2013-08-26"): pd.Timestamp("2013-08-28")}
     survey = [survey_date(exceptions.get(w, w), days) for w in weeks]
@@ -50,6 +50,11 @@ def coefficients(case, scale=.30, theta=-.15, strength=.30, slope=1.):
             return ecm.area(coef, 2, 1, slope, 8, 10.)
 
         coef["u_pos"] = brentq(target, -.99, theta, xtol=1e-13)
+    elif case == "equal_sum":
+        # Opposite changes in impact and lag one violate H1 while preserving H2.
+        transfer = strength * coef["dcp_1"]
+        coef["dcp_0"] += transfer
+        coef["dcp_1"] -= transfer
     elif case in ("up", "down", "short", "correction"):
         if case != "correction":
             side = "p" if case == "down" else "n"

@@ -36,12 +36,37 @@ def _hash(data):
 
 
 def _cell(spec):
+    required = {"number", "fuel", "benchmark", "case", "structure", "noise_sd", "scale", "theta", "rho"}
+    if not isinstance(spec, dict) or set(spec) - {"strength"} != required:
+        raise ValueError("Unexpected or missing cell field")
     s = spec["structure"]
-    if set(s) - {"form", "dates", "sizes", "slope"}:
+    if not isinstance(s, dict) or "form" not in s or set(s) - {"form", "dates", "sizes", "slope"}:
         raise ValueError("Unexpected structural parameter")
+    if any(type(k) is not int for k in s.get("dates", ())):
+        raise ValueError("Break dates must be integer indices")
+    if type(spec["number"]) is not int or not 0 <= spec["number"] < 2**32:
+        raise ValueError("Cell number must be a nonnegative 32-bit integer")
+    values = [spec[k] for k in ("noise_sd", "scale", "theta", "rho")]
+    values.extend([spec.get("strength", .30), s.get("slope", 1.), *s.get("sizes", ())])
+    if any(type(x) not in (int, float) or not np.isfinite(x) for x in values):
+        raise ValueError("Require finite numerical cell parameters")
     structure = scenarios.Structure(s["form"], tuple(s.get("dates", [])),
                                     tuple(s.get("sizes", [])), s.get("slope", 1.))
     return experiment.Cell(**dict(spec, structure=structure))
+
+
+def _sources():
+    return {p.name: _hash(p.read_bytes()) for p in Path(__file__).parent.glob("*.py")}
+
+
+def _verify_prepared(identity, cells, costs):
+    """Detect in-memory edits between preparation and resume, even on a fresh run."""
+    if (cells != [_cell(s) for s in identity["plan"]["cells"]]
+            or identity["costs"] != {k: _hash(x.tobytes()) for k, x in costs.items()}
+            or identity["sources"] != _sources()
+            or identity["spec_hash"] != _hash(_json(
+                [identity["plan"], identity["settings"]]).encode())):
+        raise ValueError("Prepared run has different plan, costs, settings or code")
 
 
 def prepare(plan, settings=config.PATH):
@@ -53,11 +78,21 @@ def prepare(plan, settings=config.PATH):
     stage, hypothesis = plan["stage"], plan["hypothesis"]
     if hypothesis not in ("area", "H1", "H2", "H3"):
         raise ValueError("Unknown hypothesis")
+    if not isinstance(plan["cells"], list):
+        raise ValueError("Expected a list of cells")
     cells = [_cell(spec) for spec in plan["cells"]]
     if not cells or len({(c.number, c.fuel) for c in cells}) != len(cells):
         raise ValueError("Require unique (cell number, fuel) pairs")
     if len({(c.number, c.rho) for c in cells}) != len({c.number for c in cells}):
         raise ValueError("Paired fuel cells must have the same correlation")
+    for cell in cells:
+        if cell.noise_sd <= 0 or cell.rho not in v["correlations"]:
+            raise ValueError("Invalid cell")
+        allowed = {"diesel": "ulsd", "petrol": "gasoline"}
+        if cell.fuel not in allowed or cell.benchmark not in ("brent", allowed[cell.fuel]):
+            raise ValueError("Mismatched cost benchmark")
+        if n["first_stage"] == "differences" and (cell.fuel != "petrol" or hypothesis == "H3"):
+            raise ValueError("Invalid fallback experiment")
     samples, draws = plan["samples"], plan["draws"]
     if any(type(i) is not int or i <= 0 for i in (samples, draws)):
         raise ValueError("Invalid sample or draw count")
@@ -77,20 +112,16 @@ def prepare(plan, settings=config.PATH):
     else:
         raise ValueError("Unknown stage")
     for cell in cells:
-        if cell.number < 0 or cell.noise_sd <= 0 or cell.rho not in v["correlations"]:
-            raise ValueError("Invalid cell")
-        allowed = {"diesel": "ulsd", "petrol": "gasoline"}[cell.fuel]
-        if cell.benchmark not in ("brent", allowed):
-            raise ValueError("Mismatched cost benchmark")
-        if n["first_stage"] == "differences" and (cell.fuel != "petrol" or hypothesis == "H3"):
-            raise ValueError("Invalid fallback experiment")
-        scenarios.generate(costs[cell.benchmark], np.zeros_like(costs[cell.benchmark]),
-                           cell.structure, cell.case, scale=cell.scale, theta=cell.theta,
-                           strength=cell.strength, horizon=n["horizon_weeks"], shock=n["shock_pence"])
-    modules = Path(__file__).parent
+        cost = costs[cell.benchmark]
+        p, truth = scenarios.generate(cost, np.zeros_like(cost), cell.structure, cell.case,
+                                      scale=cell.scale, theta=cell.theta, strength=cell.strength,
+                                      horizon=n["horizon_weeks"], shock=n["shock_pence"])
+        if not np.isfinite(p).all() or not np.isfinite(truth):
+            raise ValueError("Invalid synthetic path or truth")
+        cost.flags.writeable = False
     identity = dict(plan=plan, settings=cfg, settings_file=config.digest(settings),
                     costs={k: _hash(x.tobytes()) for k, x in costs.items()},
-                    sources={p.name: _hash(p.read_bytes()) for p in modules.glob("*.py")},
+                    spec_hash=_hash(_json([plan, cfg]).encode()), sources=_sources(),
                     versions=[sys.version, platform.machine(), np.__version__, pd.__version__,
                               scipy.__version__, statsmodels.__version__])
     if stage == "final":
@@ -129,12 +160,25 @@ def _open(folder, identity):
 
 def records(db):
     """Ordered results independent of completion order. Check before skipping any work."""
+    identity = json.loads(db.execute("SELECT spec FROM meta WHERE id=1").fetchone()[0])
+    plan = identity["plan"]
+    if "spec_hash" in identity and identity["spec_hash"] != _hash(_json([plan, identity["settings"]]).encode()):
+        raise ValueError("Checkpoint metadata mismatch")
+    settings_hash = experiment.settings_hash(identity["settings"])
     for i, sample, body, digest in db.execute("SELECT * FROM results ORDER BY cell,sample"):
         if _hash(body) != digest:
             raise ValueError("Corrupted checkpoint")
         row = json.loads(zlib.decompress(body))
-        if (row["index"], row["sample"]) != (i, sample):
+        if (not 0 <= i < len(plan["cells"]) or not 0 <= sample < plan["samples"]
+                or (row["index"], row["sample"]) != (i, sample)):
             raise ValueError("Checkpoint key mismatch")
+        cell = plan["cells"][i]
+        if (row["cell"], row["fuel"]) != (cell["number"], cell["fuel"]):
+            raise ValueError("Checkpoint scenario mismatch")
+        if "sample_error" not in row and (row["benchmark"] != cell["benchmark"]
+                                          or row["draws"] != plan["draws"]
+                                          or row["settings_sha256"] != settings_hash):
+            raise ValueError("Checkpoint plan mismatch")
         yield row
 
 
@@ -151,7 +195,13 @@ def _compute(idx, sample, cost, cell, cfg, plan, root):
     except (ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
         result = dict(sample=sample, cell=cell.number, fuel=cell.fuel, withheld=True,
                       sample_error=f"{type(exc).__name__}: {exc}")
-    return zlib.compress(_json(dict(result, index=idx)).encode())
+    try:
+        payload = _json(dict(result, index=idx))
+    except ValueError as exc:
+        # NaN/Inf cannot enter JSON. Keep the attempt and its identity in the ledger.
+        payload = _json(dict(index=idx, sample=sample, cell=cell.number, fuel=cell.fuel,
+                             withheld=True, sample_error=f"Invalid numerical record: {exc}"))
+    return zlib.compress(payload.encode())
 
 
 def _save(db, key, body):
@@ -220,8 +270,9 @@ def run(folder, prepared, workers=1, budget=None, minutes=None):
     if (workers < 1 or (budget is not None and budget < 1) or
             (minutes is not None and (minutes <= 0 or not np.isfinite(minutes)))):
         raise ValueError("Invalid execution limits")
-    folder.mkdir(parents=True, exist_ok=True)
     identity, cells, costs = prepared
+    _verify_prepared(identity, cells, costs)
+    folder.mkdir(parents=True, exist_ok=True)
     with _lease(folder), closing(_open(folder, identity)) as db:
         (folder / "pause").unlink(missing_ok=True)
         original = {k: os.environ.get(k) for k in THREADS}

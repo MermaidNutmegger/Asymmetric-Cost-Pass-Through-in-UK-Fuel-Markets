@@ -192,3 +192,24 @@ def test_checkpoint_budget_and_idempotent_resume(tmp_path):
     prepared[0]["costs"]["gasoline"] = "revised"
     with pytest.raises(ValueError, match="different"):
         runner.run(tmp_path, prepared)
+
+
+@pytest.mark.parametrize("field,bad", [("number", True), ("number", 1.2), ("noise_sd", np.nan),
+                                       ("theta", -np.inf), ("fuel", "unknown"), ("rho", False)])
+def test_invalid_plan_rejected_before_market_access(monkeypatch, field, bad):
+    monkeypatch.setattr(scenarios, "market_costs", lambda: pytest.fail("market accessed"))
+    plan = dict(demo(), stage="screen", samples=200, draws=199)
+    plan["cells"][0][field] = bad
+    with pytest.raises(ValueError):
+        runner.prepare(plan)
+
+
+def test_prepared_identity_check_precedes_database(tmp_path):
+    folder = tmp_path / "should-stay-absent"
+    ident, cells, costs = runner.prepare(demo())
+    with pytest.raises(ValueError):
+        costs["gasoline"][0] += 1.
+    ident["settings"]["national"]["q_max"] = 3
+    with pytest.raises(ValueError, match="different"):
+        runner.run(folder, (ident, cells, costs))
+    assert not folder.exists()

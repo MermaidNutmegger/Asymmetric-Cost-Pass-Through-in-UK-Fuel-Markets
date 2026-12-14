@@ -222,7 +222,8 @@ def select_lags_reference(price, cost, u, d, q_max: int, r_max: int) -> tuple[in
     return best[1], best[2]
 
 
-def estimate_threshold(y, x, lagged_u, grid: int = 141, trim: float = 0.15) -> float:
+def threshold_reference(y, x, lagged_u, grid: int = 141, trim: float = 0.15,
+                        *, groups=None, min_share=None) -> float:
     """A6: Chan-type grid search for the split point that minimises second-stage SSR.
 
     Candidates are quantiles of the lagged residual between trim and 1 - trim. Under
@@ -230,6 +231,11 @@ def estimate_threshold(y, x, lagged_u, grid: int = 141, trim: float = 0.15) -> f
     """
     best = None
     for tau in np.quantile(lagged_u, np.linspace(trim, 1 - trim, grid)):
+        if groups is not None and any(
+            not len(g) or min(np.mean(g > tau), np.mean(g < tau)) < min_share
+            for g in groups
+        ):
+            continue
         z = x.copy()
         z[:, -2] = np.maximum(lagged_u - tau, 0.0)
         z[:, -1] = np.minimum(lagged_u - tau, 0.0)
@@ -242,6 +248,51 @@ def estimate_threshold(y, x, lagged_u, grid: int = 141, trim: float = 0.15) -> f
     if best is None:
         raise ValueError("No admissible threshold")
     return best[1]
+
+
+def estimate_threshold(y, x, lagged_u, grid: int = 141, trim: float = 0.15,
+                       *, groups=None, min_share=None) -> float:
+    """Exhaustive hinge search using the Frisch–Waugh–Lovell identity.
+
+    With an intercept the two split columns span u and max(u-tau, 0).
+    Project the unchanged controls and u out once. Rank by the additional
+    explained sum of squares, then use the original design for the final fit.
+    """
+    def original():
+        return threshold_reference(y, x, lagged_u, grid, trim, groups=groups, min_share=min_share)
+
+    if not np.all(x[:, 0] == 1.) or len(y) <= x.shape[1]:
+        return original()
+    candidates = np.quantile(lagged_u, np.linspace(trim, 1-trim, grid))
+    if groups is not None:
+        for g in groups:
+            if not len(g):
+                raise ValueError("No admissible threshold")
+            ordered = np.sort(g)
+            below = np.searchsorted(ordered, candidates, side="left")
+            above = len(g) - np.searchsorted(ordered, candidates, side="right")
+            candidates = candidates[np.minimum(below, above)/len(g) >= min_share]
+    if not len(candidates):
+        raise ValueError("No admissible threshold")
+    controls = np.column_stack((x[:, :-2], lagged_u))
+    basis, triangular = np.linalg.qr(controls, mode="reduced")
+    if np.linalg.cond(triangular) > 1e6:
+        return original()
+    residual = y - basis @ (basis.T @ y)
+    total = residual @ residual
+    if total <= 1e-12 * (y @ y):
+        return original()
+    hinge = np.maximum(lagged_u[:, None] - candidates, 0.)
+    hinge -= basis @ (basis.T @ hinge)
+    ss = np.einsum("ij,ij->j", hinge, hinge)
+    if np.min(ss) <= 1e-10 * (lagged_u @ lagged_u):
+        return original()
+    gain = (residual @ hinge)**2 / ss
+    order = np.argsort(-gain)
+    if (not np.isfinite(gain).all() or total - gain[order[0]] <= 1e-10 * total
+            or (len(order) > 1 and gain[order[0]] - gain[order[1]] <= 1e-7 * total)):
+        return original()
+    return float(candidates[order[0]])
 
 
 def wald(params: np.ndarray, cov: np.ndarray, restrictions: np.ndarray) -> dict:
@@ -318,7 +369,8 @@ def choose_breaks(p, c, n, seed):
 
 
 def fit_ecm(price, cost, *, model=None, cut="configured", q=None, r=None, bg=True,
-            cfg=None, threshold=None, first_stage=None, seed=None) -> ECMFit:
+            cfg=None, threshold=None, first_stage=None, seed=None,
+            fixed_cost_order=False, feasible_split=False) -> ECMFit:
     """Candidate fit. Explicit controls support isolated synthetic unit tests."""
     n = dict((cfg or config.load())["national"])
     if model is not None:
@@ -335,6 +387,10 @@ def fit_ecm(price, cost, *, model=None, cut="configured", q=None, r=None, bg=Tru
     if p.ndim != 1 or p.shape != c.shape or not (np.isfinite(p).all() and np.isfinite(c).all()):
         raise ValueError("Unmatched or non-finite series")
     differences = first_stage == "differences"
+    if feasible_split and threshold != "estimate":
+        raise ValueError("Feasible search requires an estimated threshold")
+    if fixed_cost_order and (differences or q is not None or r is not None):
+        raise ValueError("Fixed cost order requires an adaptive ECM price lag")
     if differences:
         if threshold != "zero":
             raise ValueError("No threshold in differences")
@@ -360,14 +416,25 @@ def fit_ecm(price, cost, *, model=None, cut="configured", q=None, r=None, bg=Tru
             u = p - c - terms @ beta
             lr = LongRun(beta[0], 1., beta[1] if lr.cuts else 0., 0.,
                          lr.cut, lr.cut2, beta[2] if lr.cut2 else 0.)
-    if q is None or r is None:
+    if fixed_cost_order:
+        q = n["q_max"]
+        def score(order):
+            y0, x0, _ = design(p, c, u, q, order, d, start=1 + max(q, n["r_max"]))
+            return sm.OLS(y0, x0).fit().bic
+        r = min(range(1, n["r_max"] + 1), key=score)
+    elif q is None or r is None:
         q, r = select_lags(p, c, u, d, n["q_max"], n["r_max"])
     path = []
     while True:
         tau = 0.0
         if threshold == "estimate":
             y0, x0, rows0 = design(p, c, u, q, r, d)
-            tau = estimate_threshold(y0, x0, u[rows0 - 1], trim=n["trim"])
+            groups = None
+            if feasible_split:
+                regimes = np.searchsorted(lr.cuts, rows0 - 1, side="right")
+                groups = [u[rows0[regimes == j] - 1] for j in range(len(lr.cuts) + 1)]
+            tau = estimate_threshold(y0, x0, u[rows0 - 1], trim=n["trim"],
+                                     groups=groups, min_share=n["min_regime_share"])
         y, x, rows = design(p, c, u, q, r, d, tau=tau)
         if differences:
             x = x[:, :-2]
@@ -452,7 +519,7 @@ def fit_area(fit: ECMFit, horizon: int, shock: float) -> float:
     return area(fit.coef(), fit.q, fit.r, fit.long_run.slope_post, horizon, shock, fit.tau)
 
 
-def area_delta(fit: ECMFit, horizon: int, shock: float, step: float = 1e-6) -> dict:
+def area_delta_reference(fit: ECMFit, horizon: int, shock: float, step: float = 1e-6) -> dict:
     """A_H with a delta-method standard error from the HAC covariance (A7).
 
     Central differences in every short-run parameter except the pulse, which does
@@ -477,8 +544,56 @@ def area_delta(fit: ECMFit, horizon: int, shock: float, step: float = 1e-6) -> d
     return dict(area=value, se=se, z=value / se if se > 0 else np.nan, gradient=grad)
 
 
-def recurse(params: np.ndarray, q: int, r: int, lr: LongRun, cost, eps, p_init, start: int,
-            tau: float = 0.0) -> np.ndarray:
+def area_delta(fit: ECMFit, horizon: int, shock: float, step: float = 1e-6) -> dict:
+    """Batch the same central differences as area_delta_reference.
+
+    Each row is an independent parameter vector. Columns are no shock, rise
+    and fall. Keep the reference addition order and re-evaluate the error sign
+    on every path, including perturbations that cross the split.
+    """
+    if shock <= 0 or horizon < 1 or step <= 0:
+        raise ValueError("Positive shock, horizon and derivative step required")
+    active = [i for i, name in enumerate(fit.names) if not name.startswith("pulse")]
+    delta = step * np.maximum(1., np.abs(fit.params[active]))
+    k = len(active)
+    params = np.tile(fit.params, (1 + 2*k, 1))
+    offsets = np.arange(1, k + 1)
+    params[offsets, active] += delta
+    params[offsets+k, active] -= delta
+    coef = dict(zip(fit.names, params.T[:, :, None]))
+    level = np.zeros((len(params), 3))
+    previous = np.full_like(level, fit.tau)
+    increments = []
+    gaps = np.empty((len(params), horizon))
+    shift = fit.long_run.slope_post * np.array([0., shock, -shock])
+    for t in range(horizon):
+        # The permanent step has only one nonzero cost change, at impact.
+        change = np.broadcast_to(coef["const"], level.shape).copy()
+        if t <= fit.q:
+            change[:, 1:2] += coef[f"dcp_{t}"] * shock
+            change[:, 2:3] += coef[f"dcn_{t}"] * -shock
+        if t:
+            change += sum(coef[f"dp_{j}"] * increments[-j]
+                          for j in range(1, min(fit.r, t)+1))
+        error = previous - fit.tau
+        change += coef["u_pos"] * np.maximum(error, 0.)
+        change += coef["u_neg"] * np.minimum(error, 0.)
+        level += change
+        previous += change
+        if t == 0:
+            previous -= shift
+        increments.append(change)
+        gaps[:, t] = (level[:, 1] - level[:, 0]) + (level[:, 2] - level[:, 0])
+    areas = gaps.sum(axis=1)
+    value = float(areas[0])
+    grad = np.zeros(len(fit.names))
+    grad[active] = (areas[offsets] - areas[offsets+k]) / (2*delta)
+    se = float(np.sqrt(grad @ fit.cov @ grad))
+    return dict(area=value, se=se, z=value / se if se > 0 else np.nan, gradient=grad)
+
+
+def recurse_reference(params: np.ndarray, q: int, r: int, lr: LongRun, cost, eps, p_init, start: int,
+                      tau: float = 0.0) -> np.ndarray:
     """Generate prices from `start` with the fitted ECM, observed costs and given shocks."""
     c = np.asarray(cost, dtype=float)
     n = len(c)
@@ -494,6 +609,40 @@ def recurse(params: np.ndarray, q: int, r: int, lr: LongRun, cost, eps, p_init, 
         x = _row(t, dp, dc, dd if pulse else None, p[t - 1] - eq[t - 1], q, r, pulse, tau)
         dp[t] = x @ params + eps[t]
         p[t] = p[t - 1] + dp[t]
+    return p
+
+
+def recurse(params: np.ndarray, q: int, r: int, lr: LongRun, cost, eps, p_init, start: int,
+            tau: float = 0.0) -> np.ndarray:
+    """Build the predetermined columns once. Preserve each full row's dot product."""
+    c = np.asarray(cost, dtype=float)
+    n = len(c)
+    if not 1 <= start <= n:
+        raise ValueError("Missing initial price history")
+    regimes = lr.regime(n)
+    eq = lr.equilibrium(c, regimes)
+    dc = _diffs(c)
+    cols = 1 + len(lr.cuts)
+    design_rows = np.zeros((n, cols + 2*(q+1) + r + 2))
+    design_rows[:, 0] = 1.
+    if lr.cuts:
+        design_rows[:, 1:cols] = _diffs(regimes).reshape(n, -1)
+    for i in range(min(q + 1, n)):
+        design_rows[i:, cols+i] = np.maximum(dc[:n-i], 0.)
+        design_rows[i:, cols+q+1+i] = np.minimum(dc[:n-i], 0.)
+    p = np.empty(n)
+    p[:start] = np.asarray(p_init, dtype=float)[:start]
+    # Zero padding supplies missing price changes when simulation starts at week one.
+    history = np.zeros(n+r)
+    history[r+1:r+start] = np.diff(p[:start])
+    for t in range(start, n):
+        x = design_rows[t]
+        x[-2-r:-2] = history[t:t+r][::-1]
+        error = p[t-1] - eq[t-1] - tau
+        x[-2] = max(error, 0.)
+        x[-1] = min(error, 0.)
+        history[t+r] = x @ params + eps[t]
+        p[t] = p[t-1] + history[t+r]
     return p
 
 
@@ -516,4 +665,4 @@ def _blocks(pool: np.ndarray, size: int, length: int, rng) -> np.ndarray:
     if len(pool) < length:
         raise ValueError("Regime shorter than one block")
     starts = rng.integers(0, len(pool) - length + 1, size=int(np.ceil(size / length)))
-    return np.concatenate([pool[s:s + length] for s in starts])[:size]
+    return pool[starts[:, None] + np.arange(length)].ravel()[:size]

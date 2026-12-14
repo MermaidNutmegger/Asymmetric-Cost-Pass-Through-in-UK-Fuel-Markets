@@ -3,6 +3,7 @@ from dataclasses import replace
 
 import numpy as np
 from scipy.linalg import null_space
+from scipy.special import erfcx, gammaln
 from scipy.stats import chi2
 from statsmodels.stats.multitest import multipletests
 
@@ -27,16 +28,31 @@ def restrict(fit, price, cost, hypothesis):
     return replace(fit, params=params, resid=resid, rows=rows)
 
 
+def _negative_log_tail(statistic, df):
+    """Keep very large finite Wald statistics ordered when the survival function underflows."""
+    if not np.isfinite(statistic) or statistic < 0 or df < 1 or int(df) != df:
+        raise ValueError("Invalid Wald statistic")
+    value = -chi2.logsf(statistic, df)
+    if np.isfinite(value):
+        return value
+    # exp(x) Q(a,x) starts at 1 for a=1, erfcx(sqrt(x)) for a=1/2.
+    # The gamma recurrence adds x**a / Gamma(a+1) at each unit step.
+    x = statistic / 2
+    a = .5 if df % 2 else 1.
+    scaled = np.log(erfcx(np.sqrt(x))) if df % 2 else 0.
+    while a < df / 2:
+        scaled = np.logaddexp(scaled, a*np.log(x) - gammaln(a+1))
+        a += 1
+    return float(x - scaled)
+
+
 def _wald_score(fit, hypothesis, n):
     if hypothesis == "H3" and not ecm.overlap(fit, n["min_regime_share"])["available"]:
         raise ValueError("Insufficient sign overlap")
     stat = ecm.wald(fit.params, fit.cov, fit.restriction(hypothesis))
     # Lag selection can change H1's dimension. Rank by its chi-square tail
     # within dimension, then calibrate that ranking against the null refits.
-    value = -chi2.logsf(stat["statistic"], stat["df"])
-    if np.isnan(value) or stat["statistic"] < 0:
-        raise ValueError("Invalid Wald statistic")
-    return value
+    return _negative_log_tail(stat["statistic"], stat["df"])
 
 
 def _pivots(fit, n):
@@ -59,7 +75,8 @@ def _tail(values, reference):
 def intervals(point, se, values, ses, margin, method):
     """Two-sided zero tests and two one-sided equivalence tests at 5% per fuel."""
     values, ses = np.asarray(values), np.asarray(ses)
-    if not len(values) or len(values) != len(ses) or margin <= 0:
+    if (values.ndim != 1 or not len(values) or values.shape != ses.shape
+            or not np.isfinite(point) or not np.isfinite(margin) or margin <= 0):
         raise ValueError("Invalid bootstrap sample or equivalence margin")
     samples = {"percentile": values, "basic": 2 * point - values}
     if se > 0 and np.isfinite(se) and np.all((ses > 0) & np.isfinite(ses)):
@@ -91,17 +108,19 @@ def holm_slots(pvalues):
     return [None if p is None else float(a) for p, a in zip(pvalues, adjusted)]
 
 
-def bootstrap(price, cost, *, cfg=None, hypothesis="area", draws=None, seed=None):
+def bootstrap(price, cost, *, cfg=None, hypothesis="area", draws=None, seed=None,
+              fixed_cost_order=False, feasible_split=False):
     """Unrestricted area or own-null Wald. No fitted lag orders or cuts enter refits."""
     cfg = config.load() if cfg is None else cfg
     n = cfg["national"]
     draws = n["bootstrap_draws"] if draws is None else draws
-    if draws < 1:
+    if type(draws) is not int or draws < 1:
         raise ValueError("No draws")
     root = np.random.SeedSequence(n["seed"] if seed is None else seed)
     original, blocks, refits = root.spawn(3)
     rng = np.random.default_rng(blocks)
-    fit = ecm.fit_ecm(price, cost, cfg=cfg, seed=original)
+    options = dict(fixed_cost_order=fixed_cost_order, feasible_split=feasible_split)
+    fit = ecm.fit_ecm(price, cost, cfg=cfg, seed=original, **options)
     p, c = np.asarray(price), np.asarray(cost)
     if hypothesis == "area":
         point, se = _pivots(fit, n)
@@ -120,8 +139,8 @@ def bootstrap(price, cost, *, cfg=None, hypothesis="area", draws=None, seed=None
             raise ValueError("Insufficient observations in regime")
         pools.append((rows[mask], residuals - residuals.mean()))
 
-    values, ses, selection, failures = [], [], [], {}
-    for refit_seed in refits.spawn(draws):
+    values, ses, selection, failures, failed_indices = [], [], [], {}, []
+    for i, refit_seed in enumerate(refits.spawn(draws)):
         eps = np.zeros(len(p))
         for idx, pool in pools:
             eps[idx] = ecm._blocks(pool, len(idx), length, rng)
@@ -131,7 +150,7 @@ def bootstrap(price, cost, *, cfg=None, hypothesis="area", draws=None, seed=None
                                    start=int(rows[0]), tau=fit.tau)
                 if not np.isfinite(star).all() or np.max(np.abs(star)) > 1e6:
                     raise ValueError("Divergent simulated path")
-                new = ecm.fit_ecm(star, c, cfg=cfg, seed=refit_seed)
+                new = ecm.fit_ecm(star, c, cfg=cfg, seed=refit_seed, **options)
                 if hypothesis == "area":
                     v, err = _pivots(new, n)
                     if n["interval"] == "studentised" and not (np.isfinite(err) and err > 0):
@@ -144,12 +163,17 @@ def bootstrap(price, cost, *, cfg=None, hypothesis="area", draws=None, seed=None
         except (ValueError, np.linalg.LinAlgError, FloatingPointError) as exc:
             reason = str(exc)
             failures[reason] = failures.get(reason, 0) + 1
+            failed_indices.append((i, reason))
     values = np.asarray(values)
     failed = draws - len(values)
     # Weibull two-sided 95% tails need at least 39 surviving observations.
     withheld = failed / draws > n["bootstrap_max_failure_share"] or len(values) < 39
     result = dict(point=point, fit=fit, draws=draws, failures=failed, reasons=failures,
-                  values=values, selection=selection, withheld=withheld, block_length=length)
+                  failed_indices=failed_indices, values=values, selection=selection,
+                  withheld=withheld, block_length=length)
+    if hypothesis == "area":
+        result["scale"] = float(se) if np.isfinite(se) else None
+        result["scales"] = [float(s) if np.isfinite(s) else None for s in ses]
     if withheld:
         return result
     if hypothesis == "area":

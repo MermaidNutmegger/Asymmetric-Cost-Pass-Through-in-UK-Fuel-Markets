@@ -52,7 +52,7 @@ Paths below are relative to [src/rf](../src/rf) unless otherwise linked.
 | National inputs and verification | `national.py`, `provenance.py`, `replication.py`, `editions.json` |
 | Taxes, calendar alignment and chart | `costs.py`, `overview.py` |
 | Time-series diagnostics | `groundwork.py`, `breaks.py`, [independent check](../scripts/check_cointegration.py) |
-| Official collection and separate archive checks | `collector.py`, `fallback.py`, [scheduled script](../scripts/collect.ps1) |
+| Official collection and separate archive checks | [daily runner](../src/rf/daily.py), `fuel_api.py`, `fallback.py`, `collector.py` |
 | Private station audits and design calculations | `archive_audit.py`, `quote_audit.py`, `unit_audit.py`, `design_power.py` |
 | Synthetic experiments and inference | [validation package](../src/rf/validation), including `experiment.py`, `ecm.py`, `inference.py` and `runner.py` |
 
