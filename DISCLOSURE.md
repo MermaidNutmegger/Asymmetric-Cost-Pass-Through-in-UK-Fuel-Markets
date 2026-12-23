@@ -1,3 +1,3 @@
 # AI use
 
-I use AI to explore ideas and draft code. My aim is to reproduce each step independently.
+I used AI to explore initial ideas and draft code. Eventually all code here will be hand written; most of it is.
